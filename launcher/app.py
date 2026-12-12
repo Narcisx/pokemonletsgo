@@ -611,6 +611,16 @@ class KantoLinkAPI:
             "error": "",
             "log": [],
         }
+        self._import_job: dict[str, Any] = {
+            "running": False,
+            "done": False,
+            "ok": False,
+            "error": "",
+            "copied_mb": 0.0,
+            "total_mb": 0.0,
+            "pct": 0,
+            "stage": "",
+        }
 
         # Background thread to monitor running game processes and track playtime
         self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
@@ -1430,6 +1440,7 @@ class KantoLinkAPI:
                 "error": str(self._natdex_job["error"]),
                 "log": list(self._natdex_job["log"][-30:]),
             }
+            imp_copy = dict(self._import_job)
         return {
             "has_runtime": GAME_EXE.exists(),
             "has_extracted": (EXTRACTED_DIR / "exefs" / "main").exists(),
@@ -1438,6 +1449,7 @@ class KantoLinkAPI:
             "shield_path": shield_path,
             "usum_path": usum_path,
             "natdex_job": job_copy,
+            "import_job": imp_copy,
         }
 
     def pick_setup_folder(self, title: str = "Select folder") -> dict[str, Any]:
@@ -1473,6 +1485,9 @@ class KantoLinkAPI:
             return {"ok": False, "path": "", "error": str(e)}
 
     def import_letsgo_folder(self, src_path: str) -> dict[str, Any]:
+        with self._lock:
+            if self._import_job["running"]:
+                return {"ok": False, "error": "Import is already in progress."}
         src = Path(src_path).resolve()
         if not src.is_dir():
             return {"ok": False, "error": "Selected folder does not exist."}
@@ -1482,17 +1497,74 @@ class KantoLinkAPI:
         has_romfs_bin = (src / "romfs.bin").is_file()
         if not has_romfs_dir and not has_romfs_bin:
             return {"ok": False, "error": "Invalid folder: missing romfs/ or romfs.bin inside the selected directory."}
-        try:
-            EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
-            if src != EXTRACTED_DIR.resolve():
-                shutil.copytree(src / "exefs", EXTRACTED_DIR / "exefs", dirs_exist_ok=True)
+
+        with self._lock:
+            self._import_job = {
+                "running": True,
+                "done": False,
+                "ok": False,
+                "error": "",
+                "copied_mb": 0.0,
+                "total_mb": 0.0,
+                "pct": 0,
+                "stage": "scanning",
+            }
+
+        def _copy_worker() -> None:
+            try:
+                EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
+                if src == EXTRACTED_DIR.resolve():
+                    with self._lock:
+                        self._import_job.update({"running": False, "done": True, "ok": True, "pct": 100, "stage": "done"})
+                    return
+
+                pairs: list[tuple[Path, Path, int]] = []
+                total_bytes = 0
+                for sub in ("exefs", "romfs"):
+                    sp = src / sub
+                    if sp.is_dir():
+                        for root, _, files in os.walk(sp):
+                            for fn in files:
+                                fp = Path(root) / fn
+                                sz = fp.stat().st_size
+                                rel = fp.relative_to(src)
+                                pairs.append((fp, EXTRACTED_DIR / rel, sz))
+                                total_bytes += sz
                 if has_romfs_bin:
-                    shutil.copy2(src / "romfs.bin", EXTRACTED_DIR / "romfs.bin")
-                if has_romfs_dir:
-                    shutil.copytree(src / "romfs", EXTRACTED_DIR / "romfs", dirs_exist_ok=True)
-            return {"ok": True, "status": self.get_setup_status()}
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
+                    fp = src / "romfs.bin"
+                    sz = fp.stat().st_size
+                    pairs.append((fp, EXTRACTED_DIR / "romfs.bin", sz))
+                    total_bytes += sz
+
+                total_mb = round(total_bytes / (1024 * 1024), 1)
+                with self._lock:
+                    self._import_job["total_mb"] = total_mb
+                    self._import_job["stage"] = "copying"
+
+                copied_bytes = 0
+                buf_size = 4 * 1024 * 1024
+                for src_f, dst_f, _ in pairs:
+                    dst_f.parent.mkdir(parents=True, exist_ok=True)
+                    with open(src_f, "rb") as fin, open(dst_f, "wb") as fout:
+                        while True:
+                            chunk = fin.read(buf_size)
+                            if not chunk:
+                                break
+                            fout.write(chunk)
+                            copied_bytes += len(chunk)
+                            pct = int((copied_bytes * 100) / total_bytes) if total_bytes > 0 else 100
+                            with self._lock:
+                                self._import_job["copied_mb"] = round(copied_bytes / (1024 * 1024), 1)
+                                self._import_job["pct"] = min(100, pct)
+
+                with self._lock:
+                    self._import_job.update({"running": False, "done": True, "ok": True, "pct": 100, "stage": "done"})
+            except Exception as e:
+                with self._lock:
+                    self._import_job.update({"running": False, "done": True, "ok": False, "error": str(e), "stage": "error"})
+
+        threading.Thread(target=_copy_worker, daemon=True).start()
+        return {"ok": True, "started": True}
 
     def launch_recompiler_setup(self) -> dict[str, Any]:
         """Opens build/lasrecomp.exe without --play so the built-in setup screen can select & compile lasgame.dll."""

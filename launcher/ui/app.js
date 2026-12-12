@@ -1388,19 +1388,55 @@ async function refreshSetupWizard(fillInputs = true) {
       if (usIn && !usIn.value && st.usum_path) usIn.value = st.usum_path;
     }
 
-    // NatDex job log
+    // Step 1 import progress + spinner
+    const impWrap = document.getElementById("setupImportProgress");
+    const impTxt = document.getElementById("setupImportText");
+    const impFill = document.getElementById("setupImportFill");
+    const impBtn = document.getElementById("btnImportLetsGo");
+    const imp = st.import_job;
+    if (imp) {
+      if (impBtn) impBtn.disabled = !!imp.running;
+      if (impWrap) impWrap.style.display = imp.running ? "block" : "none";
+      if (imp.running && impTxt && impFill) {
+        if (imp.stage === "scanning") {
+          impTxt.textContent = en ? "Scanning game files..." : "Analizando archivos del juego...";
+          impFill.style.width = "8%";
+        } else {
+          impTxt.textContent = en
+            ? `Copying files to extracted/... ${imp.pct}% (${imp.copied_mb} / ${imp.total_mb} MB)`
+            : `Copiando archivos a extracted/... ${imp.pct}% (${imp.copied_mb} / ${imp.total_mb} MB)`;
+          impFill.style.width = `${Math.max(4, imp.pct || 0)}%`;
+        }
+      }
+      if (imp.done && imp.ok && impWrap && impWrap.dataset.notified !== "1") {
+        impWrap.dataset.notified = "1";
+        showToast(en ? "Files imported! Now open lasrecomp.exe to compile lasgame.dll." : "¡Archivos copiados! Ahora abre lasrecomp.exe para compilar lasgame.dll.");
+      } else if (imp.done && imp.error && impWrap && impWrap.dataset.notified !== "err") {
+        impWrap.dataset.notified = "err";
+        showToast(imp.error, true);
+      } else if (imp.running && impWrap) {
+        impWrap.dataset.notified = "";
+      }
+    }
+
+    // NatDex job log + spinner
     const logBox = document.getElementById("setupNatDexLog");
     const buildBtn = document.getElementById("btnBuildNatDex");
+    const ndSpinRow = document.getElementById("setupNatDexSpinnerRow");
+    const ndSpinTxt = document.getElementById("setupNatDexSpinnerText");
+    const anyRunning = Boolean((st.natdex_job && st.natdex_job.running) || (imp && imp.running));
     if (st.natdex_job) {
       if (buildBtn) buildBtn.disabled = !!st.natdex_job.running;
+      if (ndSpinRow) ndSpinRow.style.display = st.natdex_job.running ? "flex" : "none";
+      if (ndSpinTxt) ndSpinTxt.textContent = en ? "Building National Dex mod (this may take a few minutes)..." : "Generando Mod National Dex (puede tardar unos minutos)...";
       if (logBox && st.natdex_job.log && st.natdex_job.log.length > 0) {
         logBox.style.display = "block";
         logBox.textContent = st.natdex_job.log.join("\n");
         logBox.scrollTop = logBox.scrollHeight;
       }
-      if (st.natdex_job.running && !_setupPollTimer) {
-        _setupPollTimer = setInterval(() => refreshSetupWizard(false), 1200);
-      } else if (!st.natdex_job.running && _setupPollTimer) {
+      if (anyRunning && !_setupPollTimer) {
+        _setupPollTimer = setInterval(() => refreshSetupWizard(false), 500);
+      } else if (!anyRunning && _setupPollTimer) {
         clearInterval(_setupPollTimer);
         _setupPollTimer = null;
         if (st.natdex_job.done && st.natdex_job.ok) {
@@ -1433,11 +1469,11 @@ function bindSetupWizardEvents() {
   document.getElementById("btnImportLetsGo")?.addEventListener("click", async () => {
     const picked = await api()?.pick_setup_folder("Select extracted Let's Go folder (exefs + romfs)");
     if (!picked || !picked.ok || !picked.path) return;
-    showToast(_isEn() ? "Copying Let's Go files into extracted/..." : "Copiando archivos de Let's Go en extracted/...");
+    const impWrap = document.getElementById("setupImportProgress");
+    if (impWrap) impWrap.dataset.notified = "";
     const res = await api().import_letsgo_folder(picked.path);
     if (res && res.ok) {
-      showToast(_isEn() ? "Files imported! Now open lasrecomp.exe to compile lasgame.dll." : "¡Archivos copiados! Ahora abre lasrecomp.exe para compilar lasgame.dll.");
-      refreshSetupWizard(true);
+      refreshSetupWizard(false);
     } else {
       showToast((res && res.error) || "Import error", true);
     }

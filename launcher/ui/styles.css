@@ -1998,3 +1998,46 @@ input, select, textarea {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.setup-progress-wrap {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(12, 20, 34, 0.7);
+  border: 1px solid rgba(77, 226, 255, 0.25);
+}
+.setup-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.setup-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(77, 226, 255, 0.22);
+  border-top-color: #4de2ff;
+  animation: kantoSpin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes kantoSpin {
+  to { transform: rotate(360deg); }
+}
+.setup-progress-text {
+  font-size: 12px;
+  color: #d8eeff;
+  font-weight: 600;
+}
+.setup-progress-track {
+  margin-top: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.setup-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4de2ff, #6ef2c2);
+  transition: width 0.25s ease;
+}

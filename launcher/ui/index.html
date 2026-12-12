@@ -1131,6 +1131,15 @@
           <button class="btn btn-primary" id="btnImportLetsGo">📁 Importar carpeta extraída (exefs + romfs)</button>
           <button class="btn" id="btnLaunchRecompSetup">⚙️ Abrir compilador (lasrecomp.exe)</button>
         </div>
+        <div class="setup-progress-wrap" id="setupImportProgress" style="display:none;">
+          <div class="setup-progress-row">
+            <span class="setup-spinner" aria-hidden="true"></span>
+            <span class="setup-progress-text" id="setupImportText">Copiando archivos...</span>
+          </div>
+          <div class="setup-progress-track">
+            <div class="setup-progress-fill" id="setupImportFill" style="width:0%;"></div>
+          </div>
+        </div>
       </div>
 
       <div class="setup-step-card">
@@ -1161,6 +1170,10 @@
         <div class="setup-actions-row" style="margin-top:10px;">
           <button class="btn btn-primary" id="btnBuildNatDex">✨ Generar e instalar Mod National Dex</button>
           <button class="btn" id="btnRefreshSetup">🔄 Actualizar estado</button>
+        </div>
+        <div class="setup-progress-row" id="setupNatDexSpinnerRow" style="display:none; margin-top:10px;">
+          <span class="setup-spinner" aria-hidden="true"></span>
+          <span class="setup-progress-text" id="setupNatDexSpinnerText">Generando Mod National Dex...</span>
         </div>
         <pre class="setup-log-box" id="setupNatDexLog" style="display:none;"></pre>
       </div>
