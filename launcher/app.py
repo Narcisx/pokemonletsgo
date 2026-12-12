@@ -1693,6 +1693,8 @@ class KantoLinkAPI:
             env["SHIELD_EXTRACTED_DIR"] = str(sh)
             env["USUM_ROM_PATH"] = str(us)
             env["PYTHONUNBUFFERED"] = "1"
+            env["PYTHONIOENCODING"] = "utf-8"
+            env["PYTHONUTF8"] = "1"
             try:
                 proc = subprocess.Popen(
                     cmd,
@@ -1832,12 +1834,16 @@ def main() -> None:
 if __name__ == "__main__":
     if "--run-natdex-builder" in sys.argv:
         import runpy
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        if hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
         os.chdir(str(BASE_DIR))
         tools_dir = str(BASE_DIR / "tools")
         if tools_dir not in sys.path:
             sys.path.insert(0, tools_dir)
         script_path = str(BASE_DIR / "tools" / "build_national_dex.py")
-        sys.argv = [script_path, "--force", "--workers", "1"]
+        sys.argv = [script_path, "--workers", "1"]
         runpy.run_path(script_path, run_name="__main__")
         sys.exit(0)
     main()
