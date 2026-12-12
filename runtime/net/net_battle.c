@@ -695,12 +695,28 @@ static void on_pkt_battle_start(uint8_t type, const uint8_t *payload, uint32_t l
         btype, ally, enemy0, enemy1, solo_split ? 1u : 0u, (unsigned long long)pkt.rng_seed, pkt.party.count);
 
     pthread_mutex_lock(&g_btl_lock);
-    memcpy(g_remote_desc, pkt.desc, BTL_DESC_SIZE);
-    g_battle_rng_seed = pkt.rng_seed;
-    g_coop_solo_split = solo_split;
-    g_remote_party = pkt.party;
-    g_remote_party_ready = true;
-    g_remote_battle_pending = true;
+    if (g_in_coop_battle) {
+        // Simultaneous battle trigger (e.g. both players entered the same Rival/story cutscene at once):
+        // Host ALWAYS wins the rng_seed & solo_split tie-break so both PCs share the exact same
+        // seed (identical padded enemy partner + identical BtlRandom) and never queue a phantom 2nd battle.
+        if (!net_is_host()) {
+            memcpy(g_remote_desc, pkt.desc, BTL_DESC_SIZE);
+            g_battle_rng_seed = pkt.rng_seed;
+            g_coop_solo_split = solo_split;
+        }
+        g_remote_party = pkt.party;
+        g_remote_party_ready = true;
+        g_remote_battle_pending = false;
+        LOG("[net/btl] Simultaneous PKT_BATTLE_START resolved (%s using Host seed=0x%016llx, peer_party=%u)\n",
+            net_is_host() ? "Host" : "Client", (unsigned long long)g_battle_rng_seed, pkt.party.count);
+    } else {
+        memcpy(g_remote_desc, pkt.desc, BTL_DESC_SIZE);
+        g_battle_rng_seed = pkt.rng_seed;
+        g_coop_solo_split = solo_split;
+        g_remote_party = pkt.party;
+        g_remote_party_ready = true;
+        g_remote_battle_pending = true;
+    }
     // Do NOT set g_in_coop_battle here: this peer may currently be inside a local wild battle.
     // g_in_coop_battle is armed only when the synced trainer BattleEvent actually starts!
     pthread_mutex_unlock(&g_btl_lock);
