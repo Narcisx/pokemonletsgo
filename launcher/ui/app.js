@@ -1312,11 +1312,11 @@ function updateSetupWizardLanguage() {
   setTxt("setupStep1Title", "1. Pokémon: Let's Go, Pikachu! / Eevee! (Obligatorio)", "1. Pokémon: Let's Go, Pikachu! / Eevee! (Required)");
   setHtml(
     "setupStep1Desc",
-    "Selecciona tu carpeta extraída (con <code>exefs/</code> y <code>romfs/</code>) para copiarla a <code>extracted/</code>, o abre el compilador integrado para generar <code>lasgame.dll</code>.",
-    "Select your extracted folder (with <code>exefs/</code> and <code>romfs/</code>) to copy it into <code>extracted/</code>, or open the built-in recompiler to generate <code>lasgame.dll</code>."
+    "Elige tu carpeta extraída (con <code>exefs/</code> y <code>romfs/</code>): KantoLink copiará los archivos y compilará <code>lasgame.dll</code> automáticamente en 1 solo paso.",
+    "Select your extracted folder (with <code>exefs/</code> and <code>romfs/</code>): KantoLink will copy the files and compile <code>lasgame.dll</code> automatically in 1 step."
   );
-  setTxt("btnImportLetsGo", "📁 Importar carpeta extraída (exefs + romfs)", "📁 Import extracted folder (exefs + romfs)");
-  setTxt("btnLaunchRecompSetup", "⚙️ Abrir compilador (lasrecomp.exe)", "⚙️ Open recompiler (lasrecomp.exe)");
+  setTxt("btnImportLetsGo", "📁 Elegir carpeta e Instalar (1 clic)", "📁 Select folder & Install (1-click)");
+  setTxt("btnLaunchRecompSetup", "⚙️ Solo recompilar lasgame.dll", "⚙️ Recompile lasgame.dll only");
   setTxt("setupStep2Title", "2. Mod National Dex — 809 Pokémon + 48 Megas (Opcional)", "2. National Dex Mod — 809 Pokémon + 48 Megas (Optional)");
   setHtml(
     "setupStep2Desc",
@@ -1393,24 +1393,32 @@ async function refreshSetupWizard(fillInputs = true) {
     const impTxt = document.getElementById("setupImportText");
     const impFill = document.getElementById("setupImportFill");
     const impBtn = document.getElementById("btnImportLetsGo");
+    const recompBtn = document.getElementById("btnLaunchRecompSetup");
     const imp = st.import_job;
     if (imp) {
       if (impBtn) impBtn.disabled = !!imp.running;
+      if (recompBtn) recompBtn.disabled = !!imp.running;
       if (impWrap) impWrap.style.display = imp.running ? "block" : "none";
       if (imp.running && impTxt && impFill) {
         if (imp.stage === "scanning") {
           impTxt.textContent = en ? "Scanning game files..." : "Analizando archivos del juego...";
-          impFill.style.width = "8%";
-        } else {
+          impFill.style.width = "4%";
+        } else if (imp.stage === "copying") {
           impTxt.textContent = en
-            ? `Copying files to extracted/... ${imp.pct}% (${imp.copied_mb} / ${imp.total_mb} MB)`
-            : `Copiando archivos a extracted/... ${imp.pct}% (${imp.copied_mb} / ${imp.total_mb} MB)`;
+            ? `Step 1/2 — Copying files to extracted/... (${imp.copied_mb} / ${imp.total_mb} MB)`
+            : `Paso 1/2 — Copiando archivos a extracted/... (${imp.copied_mb} / ${imp.total_mb} MB)`;
           impFill.style.width = `${Math.max(4, imp.pct || 0)}%`;
+        } else if (imp.stage === "compiling") {
+          const det = imp.detail ? ` · ${imp.detail}` : "";
+          impTxt.textContent = en
+            ? `Step 2/2 — Compiling game code (lasgame.dll)... ${imp.pct}%${det}`
+            : `Paso 2/2 — Compilando código del juego (lasgame.dll)... ${imp.pct}%${det}`;
+          impFill.style.width = `${Math.max(20, imp.pct || 0)}%`;
         }
       }
       if (imp.done && imp.ok && impWrap && impWrap.dataset.notified !== "1") {
         impWrap.dataset.notified = "1";
-        showToast(en ? "Files imported! Now open lasrecomp.exe to compile lasgame.dll." : "¡Archivos copiados! Ahora abre lasrecomp.exe para compilar lasgame.dll.");
+        showToast(en ? "Game installed & compiled! You can click Play now." : "¡Juego instalado y compilado! Ya puedes pulsar Jugar.");
       } else if (imp.done && imp.error && impWrap && impWrap.dataset.notified !== "err") {
         impWrap.dataset.notified = "err";
         showToast(imp.error, true);
@@ -1480,11 +1488,13 @@ function bindSetupWizardEvents() {
   });
 
   document.getElementById("btnLaunchRecompSetup")?.addEventListener("click", async () => {
+    const impWrap = document.getElementById("setupImportProgress");
+    if (impWrap) impWrap.dataset.notified = "";
     const res = await api()?.launch_recompiler_setup();
     if (res && res.ok) {
-      showToast(_isEn() ? "Opened lasrecomp.exe setup window." : "Se abrió el compilador lasrecomp.exe.");
+      refreshSetupWizard(false);
     } else {
-      showToast((res && res.error) || "Could not launch lasrecomp.exe", true);
+      showToast((res && res.error) || "Could not start compiler", true);
     }
   });
 

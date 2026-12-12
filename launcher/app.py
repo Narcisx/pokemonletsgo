@@ -620,6 +620,7 @@ class KantoLinkAPI:
             "total_mb": 0.0,
             "pct": 0,
             "stage": "",
+            "detail": "",
         }
 
         # Background thread to monitor running game processes and track playtime
@@ -1484,10 +1485,69 @@ class KantoLinkAPI:
         except Exception as e:
             return {"ok": False, "path": "", "error": str(e)}
 
+    def _run_headless_compile(self, base_pct: int, span_pct: int) -> None:
+        if not GAME_EXE.exists():
+            with self._lock:
+                self._import_job.update({"running": False, "done": True, "ok": False, "error": f"Missing {GAME_EXE}", "stage": "error"})
+            return
+        with self._lock:
+            self._import_job.update({"stage": "compiling", "detail": "Starting compiler...", "pct": base_pct})
+        env = os.environ.copy()
+        extra_bins = [r"C:\msys64\ucrt64\bin", r"C:\msys64\usr\bin", str(BASE_DIR / "build")]
+        existing_bins = [b for b in extra_bins if os.path.isdir(b)]
+        if existing_bins:
+            env["PATH"] = ";".join(existing_bins) + ";" + env.get("PATH", "")
+        err_msg = ""
+        try:
+            proc = subprocess.Popen(
+                [str(GAME_EXE), "extracted", "--build-only"],
+                cwd=str(BASE_DIR),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            )
+            assert proc.stdout is not None
+            for raw_line in proc.stdout:
+                line = raw_line.strip()
+                if line.startswith("KL_BUILD_PROGRESS "):
+                    parts = line.split(" ", 2)
+                    try:
+                        p = int(parts[1])
+                    except Exception:
+                        p = 0
+                    step = parts[2].strip() if len(parts) > 2 else ""
+                    mapped = min(100, base_pct + int((p * span_pct) / 100))
+                    with self._lock:
+                        self._import_job["pct"] = mapped
+                        self._import_job["stage"] = "compiling"
+                        self._import_job["detail"] = step
+                elif line.startswith("KL_BUILD_ERROR "):
+                    err_msg = line[len("KL_BUILD_ERROR "):].strip()
+            rc = proc.wait()
+            if rc == 0:
+                with self._lock:
+                    self._import_job.update({"running": False, "done": True, "ok": True, "pct": 100, "stage": "done", "detail": ""})
+            else:
+                with self._lock:
+                    self._import_job.update({
+                        "running": False,
+                        "done": True,
+                        "ok": False,
+                        "error": err_msg or f"Compiler exited with code {rc}",
+                        "stage": "error",
+                    })
+        except Exception as e:
+            with self._lock:
+                self._import_job.update({"running": False, "done": True, "ok": False, "error": str(e), "stage": "error"})
+
     def import_letsgo_folder(self, src_path: str) -> dict[str, Any]:
         with self._lock:
             if self._import_job["running"]:
-                return {"ok": False, "error": "Import is already in progress."}
+                return {"ok": False, "error": "Setup is already in progress."}
         src = Path(src_path).resolve()
         if not src.is_dir():
             return {"ok": False, "error": "Selected folder does not exist."}
@@ -1508,78 +1568,82 @@ class KantoLinkAPI:
                 "total_mb": 0.0,
                 "pct": 0,
                 "stage": "scanning",
+                "detail": "",
             }
 
-        def _copy_worker() -> None:
+        def _copy_and_compile_worker() -> None:
             try:
                 EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
-                if src == EXTRACTED_DIR.resolve():
+                if src != EXTRACTED_DIR.resolve():
+                    pairs: list[tuple[Path, Path, int]] = []
+                    total_bytes = 0
+                    for sub in ("exefs", "romfs"):
+                        sp = src / sub
+                        if sp.is_dir():
+                            for root, _, files in os.walk(sp):
+                                for fn in files:
+                                    fp = Path(root) / fn
+                                    sz = fp.stat().st_size
+                                    rel = fp.relative_to(src)
+                                    pairs.append((fp, EXTRACTED_DIR / rel, sz))
+                                    total_bytes += sz
+                    if has_romfs_bin:
+                        fp = src / "romfs.bin"
+                        sz = fp.stat().st_size
+                        pairs.append((fp, EXTRACTED_DIR / "romfs.bin", sz))
+                        total_bytes += sz
+
+                    total_mb = round(total_bytes / (1024 * 1024), 1)
                     with self._lock:
-                        self._import_job.update({"running": False, "done": True, "ok": True, "pct": 100, "stage": "done"})
-                    return
+                        self._import_job["total_mb"] = total_mb
+                        self._import_job["stage"] = "copying"
 
-                pairs: list[tuple[Path, Path, int]] = []
-                total_bytes = 0
-                for sub in ("exefs", "romfs"):
-                    sp = src / sub
-                    if sp.is_dir():
-                        for root, _, files in os.walk(sp):
-                            for fn in files:
-                                fp = Path(root) / fn
-                                sz = fp.stat().st_size
-                                rel = fp.relative_to(src)
-                                pairs.append((fp, EXTRACTED_DIR / rel, sz))
-                                total_bytes += sz
-                if has_romfs_bin:
-                    fp = src / "romfs.bin"
-                    sz = fp.stat().st_size
-                    pairs.append((fp, EXTRACTED_DIR / "romfs.bin", sz))
-                    total_bytes += sz
+                    copied_bytes = 0
+                    buf_size = 4 * 1024 * 1024
+                    for src_f, dst_f, _ in pairs:
+                        dst_f.parent.mkdir(parents=True, exist_ok=True)
+                        with open(src_f, "rb") as fin, open(dst_f, "wb") as fout:
+                            while True:
+                                chunk = fin.read(buf_size)
+                                if not chunk:
+                                    break
+                                fout.write(chunk)
+                                copied_bytes += len(chunk)
+                                copy_pct = int((copied_bytes * 20) / total_bytes) if total_bytes > 0 else 20
+                                with self._lock:
+                                    self._import_job["copied_mb"] = round(copied_bytes / (1024 * 1024), 1)
+                                    self._import_job["pct"] = min(20, copy_pct)
 
-                total_mb = round(total_bytes / (1024 * 1024), 1)
-                with self._lock:
-                    self._import_job["total_mb"] = total_mb
-                    self._import_job["stage"] = "copying"
-
-                copied_bytes = 0
-                buf_size = 4 * 1024 * 1024
-                for src_f, dst_f, _ in pairs:
-                    dst_f.parent.mkdir(parents=True, exist_ok=True)
-                    with open(src_f, "rb") as fin, open(dst_f, "wb") as fout:
-                        while True:
-                            chunk = fin.read(buf_size)
-                            if not chunk:
-                                break
-                            fout.write(chunk)
-                            copied_bytes += len(chunk)
-                            pct = int((copied_bytes * 100) / total_bytes) if total_bytes > 0 else 100
-                            with self._lock:
-                                self._import_job["copied_mb"] = round(copied_bytes / (1024 * 1024), 1)
-                                self._import_job["pct"] = min(100, pct)
-
-                with self._lock:
-                    self._import_job.update({"running": False, "done": True, "ok": True, "pct": 100, "stage": "done"})
+                # Phase 2: automatically compile lasgame.dll headlessly (20% -> 100%)
+                self._run_headless_compile(20, 80)
             except Exception as e:
                 with self._lock:
                     self._import_job.update({"running": False, "done": True, "ok": False, "error": str(e), "stage": "error"})
 
-        threading.Thread(target=_copy_worker, daemon=True).start()
+        threading.Thread(target=_copy_and_compile_worker, daemon=True).start()
         return {"ok": True, "started": True}
 
     def launch_recompiler_setup(self) -> dict[str, Any]:
-        """Opens build/lasrecomp.exe without --play so the built-in setup screen can select & compile lasgame.dll."""
-        if not GAME_EXE.exists():
-            return {"ok": False, "error": f"Missing {GAME_EXE}"}
-        env = os.environ.copy()
-        extra_bins = [r"C:\msys64\ucrt64\bin", r"C:\msys64\usr\bin", str(BASE_DIR / "build")]
-        existing_bins = [b for b in extra_bins if os.path.isdir(b)]
-        if existing_bins:
-            env["PATH"] = ";".join(existing_bins) + ";" + env.get("PATH", "")
-        try:
-            subprocess.Popen([str(GAME_EXE)], cwd=str(BASE_DIR), env=env)
-            return {"ok": True}
-        except Exception as e:
-            return {"ok": False, "error": str(e)}
+        """Recompiles extracted/lasgame.dll headlessly inside KantoLink (no second window)."""
+        with self._lock:
+            if self._import_job["running"]:
+                return {"ok": False, "error": "Setup is already in progress."}
+        if not (EXTRACTED_DIR / "exefs" / "main").exists():
+            return {"ok": False, "error": "First select your extracted Let's Go folder (exefs + romfs)."}
+        with self._lock:
+            self._import_job = {
+                "running": True,
+                "done": False,
+                "ok": False,
+                "error": "",
+                "copied_mb": 0.0,
+                "total_mb": 0.0,
+                "pct": 0,
+                "stage": "compiling",
+                "detail": "Starting compiler...",
+            }
+        threading.Thread(target=self._run_headless_compile, args=(0, 100), daemon=True).start()
+        return {"ok": True, "started": True}
 
     def start_natdex_build(self, shield_dir: str, usum_rom: str) -> dict[str, Any]:
         with self._lock:

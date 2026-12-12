@@ -1,9 +1,11 @@
 // LAS Recomp entry: load modules, set up the kernel, run nn::init::Start on the main thread.
 #include <SDL3/SDL.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "gamebuild.h"
 #include "gamelib.h"
 #include "gamesetup.h"
 #include "mods.h"
@@ -195,6 +197,14 @@ static void boot(const char *root) {
     kernel_run_main(t, t->handle, 0, init_fn, fini_fn);  // nn::init::Start(thread_handle, args_region, init, fini)
 }
 
+static void build_only_progress(double frac, const char *step) {
+    int pct = (int)(frac * 100.0 + 0.5);
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    fprintf(stdout, "KL_BUILD_PROGRESS %d %s\n", pct, step ? step : "");
+    fflush(stdout);
+}
+
 int main(int argc, char **argv) {
     plat_init();
 #ifdef _WIN32
@@ -204,13 +214,33 @@ int main(int argc, char **argv) {
 #endif
     const char *root = "extracted";  // (in the data root)
     bool skip_launcher = getenv("LARECOMP_NO_LAUNCHER") || getenv("LARECOMP_INPUT");  // tests boot straight in
+    bool build_only = false;
     static char arg_root[1024];
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--play")) skip_launcher = true;
+        else if (!strcmp(argv[i], "--build-only")) build_only = true;
         else if (argv[i][0] != '-' && !realpath(argv[i], arg_root)) root = argv[i];  // (relative to where we started)
         else if (argv[i][0] != '-') root = arg_root;
     }
     rt_paths_init();  // the data root becomes the working directory (runtime/paths.h)
+    if (build_only) {
+        int cores = SDL_GetNumLogicalCPUCores();
+        int ram_gb = SDL_GetSystemRAM() / 1024;
+        int jobs = cores < ram_gb - 2 ? cores : (ram_gb - 2 > 1 ? ram_gb - 2 : 1);
+        if (jobs < 1) jobs = 1;
+        GameBuildOpts opts = { build_only_progress, jobs };
+        char why[256] = "";
+        fprintf(stdout, "KL_BUILD_PROGRESS 0 Reading game executable...\n");
+        fflush(stdout);
+        if (!gamebuild_run(root, &opts, why, sizeof why)) {
+            fprintf(stdout, "KL_BUILD_ERROR %s\n", why[0] ? why : "Build failed");
+            fflush(stdout);
+            return 1;
+        }
+        fprintf(stdout, "KL_BUILD_PROGRESS 100 Done\n");
+        fflush(stdout);
+        return 0;
+    }
     net_core_init();  // online co-op (runtime/net/net_core.c, reads coop.ini)
     atexit(net_core_shutdown);
     for (bool title = !skip_launcher;;) {
