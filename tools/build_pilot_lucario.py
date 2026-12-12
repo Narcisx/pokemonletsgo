@@ -7,9 +7,9 @@ import os
 import re
 import struct
 
-ROOT = r"c:\PORTS a PC\Switch2\pokemonletsgo"
+ROOT = os.path.abspath(".")
 LGPE = os.path.join(ROOT, "extracted", "romfs")
-SHIELD = os.path.join(ROOT, "CopiasJuegos", "Shield_Extracted")
+SHIELD = os.environ.get("SHIELD_EXTRACTED_DIR") or os.path.join(ROOT, "CopiasJuegos", "Shield_Extracted")
 OUT_ROMFS = os.path.join(ROOT, "mods", "pilot_lucario", "romfs")
 
 # ---------------------------------------------------------------------------
