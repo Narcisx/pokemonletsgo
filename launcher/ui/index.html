@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KantoLink — Pokémon: Let's Go</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="kanto">
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <button class="side-game-btn" id="sideGameBtn" title="Inicio — Pokémon: Let's Go!">
+          <span class="side-badge" id="sideGameBadge">LISTO</span>
+          <div class="side-game-icon-wrap">
+            <img src="assets/app_icon.png" alt="KantoLink" />
+          </div>
+          <span class="side-label">Let's Go!</span>
+        </button>
+
+        <div class="side-divider"></div>
+
+        <button class="side-nav-btn" data-tab="saves" title="Partidas Guardadas y Randomizer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/>
+            <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1.3" fill="currentColor"/>
+            <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>
+            <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/>
+          </svg>
+          <span class="side-label">Random</span>
+        </button>
+
+        <button class="side-nav-btn" data-tab="coop" title="Cooperativo Online (Host / Cliente)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="side-label">Co-op</span>
+        </button>
+
+        <button class="side-nav-btn" data-tab="mods" title="Gestor de Mods">
+          <span class="side-count-pill" id="sideModsCount">0</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+            <line x1="12" y1="22.08" x2="12" y2="12"/>
+          </svg>
+          <span class="side-label">Mods</span>
+        </button>
+
+        <button class="side-nav-btn" data-tab="settings" title="Ajustes de gráficos y juego">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="side-label">Ajustes</span>
+        </button>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button class="side-icon-btn" id="btnCycleTheme" title="Cambiar tema (Kanto / Pikachu / Eevee)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+          </svg>
+        </button>
+
+        <button class="side-icon-btn" id="btnTogglePrivacy" title="Ocultar IPs (Modo Streamer)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+          </svg>
+        </button>
+
+        <button class="side-icon-btn" id="btnOpenRoot" title="Abrir carpeta del juego">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area" id="mainArea">
+      <div class="bg-layer"></div>
+      <div class="bg-scrim"></div>
+
+      <!-- Top Navigation Bar (Frameless Drag Region) -->
+      <header class="topbar">
+        <nav class="top-tabs">
+          <button class="top-tab active" data-tab="home">Inicio</button>
+          <button class="top-tab" data-tab="saves">Partidas / Random</button>
+          <button class="top-tab" data-tab="coop">Cooperativo</button>
+          <button class="top-tab" data-tab="mods">Mods</button>
+          <button class="top-tab" data-tab="changelog">
+            Novedades
+            <span class="tab-dot"></span>
+          </button>
+          <button class="top-tab" data-tab="settings">Ajustes</button>
+        </nav>
+
+        <div class="topbar-drag-spacer pywebview-drag-region" id="topbarDragSpacer" title="Arrastra para mover la ventana"></div>
+
+        <div class="win-controls">
+          <button class="win-btn" id="btnWinMin" title="Minimizar">
+            <svg width="13" height="13" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn" id="btnWinMax" title="Maximizar / Restaurar">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
+          <button class="win-btn close" id="btnWinClose" title="Cerrar">
+            <svg width="13" height="13" viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Views Container -->
+      <div class="views-container">
+
+        <!-- ================= VIEW 1: INICIO ================= -->
+        <section class="view home-view active" id="view-home">
+          <div class="hero-section">
+            <div class="logo-block">
+              <!-- Custom Stylized Pokémon: Let's Go KantoLink Wordmark -->
+              <svg class="hero-logo-svg" viewBox="0 0 560 118" xmlns="http://www.w3.org/2000/svg" aria-label="KantoLink">
+                <defs>
+                  <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ffe45e"/>
+                    <stop offset="30%" stop-color="#ffb84d"/>
+                    <stop offset="58%" stop-color="#ff6b8b"/>
+                    <stop offset="82%" stop-color="#4de2ff"/>
+                    <stop offset="100%" stop-color="#6ef2c2"/>
+                  </linearGradient>
+                  <linearGradient id="ballTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#ff5a67"/>
+                    <stop offset="100%" stop-color="#d62839"/>
+                  </linearGradient>
+                </defs>
+                <!-- Mini stylized Poké Ball Spark on Left -->
+                <g transform="translate(10, 22)">
+                  <circle cx="34" cy="34" r="30" fill="#ffffff" stroke="#ffffff" stroke-width="5"/>
+                  <path d="M4,34 A30,30 0 0,1 64,34 Z" fill="url(#ballTop)"/>
+                  <rect x="4" y="30" width="60" height="8" fill="#1b2633"/>
+                  <circle cx="34" cy="34" r="10" fill="#1b2633"/>
+                  <circle cx="34" cy="34" r="6" fill="#72f2c4"/>
+                  <!-- Electric glint -->
+                  <path d="M58 6 L64 16 L74 18 L64 22 L60 32 L56 22 L46 18 L56 15 Z" fill="#ffe45e"/>
+                </g>
+                <!-- Wordmark with crisp white stroke + vibrant fill -->
+                <text x="86" y="79" font-family="'Segoe UI', 'Trebuchet MS', system-ui, sans-serif" font-size="72" font-weight="900" letter-spacing="-1.5"
+                      fill="none" stroke="#ffffff" stroke-width="14" stroke-linejoin="round" paint-order="stroke">KantoLink</text>
+                <text x="86" y="79" font-family="'Segoe UI', 'Trebuchet MS', system-ui, sans-serif" font-size="72" font-weight="900" letter-spacing="-1.5"
+                      fill="url(#logoGrad)">KantoLink</text>
+                <!-- Subtle curved grass/leaf accent underneath -->
+                <path d="M96 94 Q 210 107 340 94" fill="none" stroke="#72f2c4" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+                <circle cx="485" cy="24" r="5" fill="#ffe45e"/>
+                <circle cx="502" cy="36" r="3" fill="#72f2c4"/>
+              </svg>
+
+              <div class="hero-subtitle">
+                <span class="hero-subtitle-dot"></span>
+                <span>Pokémon: Let's Go! · Recomp PC &amp; Co-op Online</span>
+              </div>
+            </div>
+
+            <!-- Primary CTA Buttons -->
+            <div class="cta-row">
+              <button class="btn-play" id="btnPlayMain">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span id="btnPlayLabel">JUGAR</span>
+                <span class="btn-play-sub" id="btnPlayModeTag">SOLO</span>
+              </button>
+
+              <button class="btn-secondary-hero" id="btnQuickLocalClient" title="Abre una 2ª ventana como Cliente apuntando a 127.0.0.1 para probar en el mismo PC">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="13" height="11" rx="2"/>
+                  <path d="M9 19h11a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/>
+                </svg>
+                <span>2ª Ventana (Local)</span>
+              </button>
+            </div>
+
+            <!-- Quick Dropdown Selectors (matching reference layout) -->
+            <div class="quick-selects-row">
+              <div class="glass-select-wrap">
+                <select class="glass-select" id="homeQuickSlot" aria-label="Partida activa">
+                  <option value="slot_1">Partida: Partida Principal</option>
+                </select>
+                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+
+              <div class="glass-select-wrap">
+                <select class="glass-select" id="homeQuickMode" aria-label="Modo de red">
+                  <option value="off">Modo: Individual (Offline)</option>
+                  <option value="host">Modo: Crear Sala (Host)</option>
+                  <option value="client">Modo: Unirse (Cliente)</option>
+                </select>
+                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+
+              <div class="glass-select-wrap">
+                <select class="glass-select" id="homeQuickPreset" aria-label="Perfil gráfico">
+                  <option value="custom">Gráficos: Personalizado</option>
+                  <option value="performance">Perfil: Rendimiento (720p)</option>
+                  <option value="balanced">Perfil: Equilibrado (1080p)</option>
+                  <option value="ultra">Perfil: Ultra (1440p FSR3)</option>
+                </select>
+                <svg class="select-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+
+            <!-- Status Pills Row -->
+            <div class="status-pills-row">
+              <div class="status-pill clickable" id="pillSlotStatus" title="Gestionar Partidas y Randomizer">
+                <span class="pill-dot" id="pillSlotDot"></span>
+                <span id="pillSlotText">Partida Principal · Normal</span>
+              </div>
+
+              <div class="status-pill clickable" id="pillCoopStatus" title="Ir a Cooperativo">
+                <span class="pill-dot off" id="pillCoopDot"></span>
+                <span id="pillCoopText">Offline</span>
+              </div>
+
+              <div class="status-pill" id="pillPlaytime">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span id="pillPlaytimeText">Tiempo de juego: 0 min</span>
+              </div>
+
+              <div class="status-pill clickable" id="pillMyIp" title="Clic para copiar tu IP recomendada">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span id="pillMyIpText">IP: detectando...</span>
+              </div>
+
+              <div class="status-pill clickable" id="pillModsCount" title="Gestionar Mods">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                <span id="pillModsText">Mods: 0 activos</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Glass Feature & Update Cards -->
+          <div class="home-cards-grid">
+            <article class="home-card coop-featured" data-goto="coop">
+              <div>
+                <div class="coop-card-badge">
+                  <span>⚡</span>
+                  <span>KantoLink Co-op</span>
+                </div>
+                <h3 class="home-card-title">Jugad Kanto juntos</h3>
+                <p class="home-card-desc">
+                  Overworld compartido en tiempo real, Pokémon salvajes sincronizados y combates dobles contra entrenadores en 2 PCs.
+                </p>
+              </div>
+              <div class="coop-arrow-btn" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </div>
+            </article>
+
+            <article class="home-card" data-goto="saves">
+              <div>
+                <div class="home-card-meta">
+                  <span class="card-tag">v0.9.6 · Nuevo</span>
+                  <span class="card-date">12 dic 2026</span>
+                </div>
+                <h3 class="home-card-title">🎲 6 Slots + Randomlocke Co-op</h3>
+                <p class="home-card-desc">
+                  Guarda hasta 6 aventuras distintas, randomiza partidas en slots vacíos y comparte el Código de Semilla con tu amigo.
+                </p>
+              </div>
+            </article>
+
+            <article class="home-card" data-goto="mods">
+              <div>
+                <div class="home-card-meta">
+                  <span class="card-tag">v0.9.2 · Mods</span>
+                  <span class="card-date">11 dic 2026</span>
+                </div>
+                <h3 class="home-card-title">Pokédex Nacional + 48 Megas</h3>
+                <p class="home-card-desc">
+                  809 especies completas, iconos de megapiedras en combate y correcciones de captura listas para activar.
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 1.5: PARTIDAS Y RANDOMIZER ================= -->
+        <section class="view" id="view-saves">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Partidas Guardadas y Randomizer</h1>
+              <p class="view-subtitle">Elige tu ranura de guardado. Selecciona un <strong>slot vacío</strong> para activar el Randomizador y crear tu Randomlocke (compatible con Co-op).</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn" id="btnOpenSavesFolder">Abrir carpeta saves/</button>
+              <button class="btn" id="btnReloadSlots">Recargar</button>
+              <button class="btn btn-primary" id="btnPlaySelectedSlot">▶ Jugar con este Slot</button>
+            </div>
+          </div>
+
+          <!-- 6 Save Slots Grid -->
+          <div class="slots-grid" id="slotsGrid"></div>
+
+          <!-- Selected Slot Context Bar + Randomizer Trigger Button -->
+          <div class="slot-action-bar glass-panel" id="slotActionBar">
+            <div class="slot-action-info">
+              <div class="slot-action-title" id="slotActionTitle">Ranura seleccionada</div>
+              <div class="slot-action-desc" id="slotActionDesc">Selecciona un slot vacío para activar el Randomizador.</div>
+            </div>
+            <div class="slot-action-btns">
+              <button class="btn" id="btnCopySlotSeed" style="display:none;">Copiar Código Co-op</button>
+              <button class="btn" id="btnClearSlotRando" style="display:none;">Quitar Randomizer</button>
+              <button class="btn btn-primary" id="btnOpenRandomizer" disabled>🎲 Randomizar esta Partida</button>
+            </div>
+          </div>
+
+          <!-- Seed Info Summary Card (shown when selected slot already has a randomizer configured) -->
+          <div class="rando-ready-banner glass-panel" id="randoReadyBanner" style="display:none;">
+            <div class="rando-ready-top">
+              <div>
+                <div class="rando-ready-tag">🎲 RANDOMLOCKE CONFIGURADO EN ESTE SLOT</div>
+                <div class="rando-seed-row">
+                  <span class="rando-seed-code" id="randoBannerCode">KL1-00000000-0-00</span>
+                  <button class="btn btn-sm btn-primary" id="btnBannerCopyCode">Copiar Código para Amigo (Co-op)</button>
+                </div>
+                <div class="rando-ready-meta" id="randoBannerSummary"></div>
+              </div>
+              <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <button class="btn btn-primary" id="btnBannerPlay">▶ Empezar Partida</button>
+              </div>
+            </div>
+            <div class="rando-coop-hint">
+              <strong>🤝 ¿Juegas Cooperativo?</strong> Pasa este código a tu amigo para que lo pegue en un <strong>slot vacío</strong> de su KantoLink (<em>Importar Código de Amigo</em>). Ambos tendréis exactamente los mismos salvajes, entrenadores, ataques y tiendas.
+            </div>
+          </div>
+
+          <!-- Randomizer Configurator Panel (visible only when user activates Randomizer on an empty slot) -->
+          <div class="rando-config-wrap" id="randoConfigPanel" style="display:none;">
+            <!-- Seed & Co-op Code Import + Presets -->
+            <div class="glass-panel rando-top-panel">
+              <div class="rando-top-grid">
+                <div class="field-group">
+                  <label class="field-label" for="inputRandoSeed">Semilla (vacío = aleatoria, o escribe cualquier texto/hex)</label>
+                  <div style="display:flex; gap:8px;">
+                    <input type="text" id="inputRandoSeed" class="text-input" style="flex:1;" placeholder="Ej: MI_KANTO_2026 o dejar vacío" />
+                    <button class="btn" id="btnRandomSeedHex" title="Generar semilla aleatoria">🎲 Aleatoria</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="inputCoopSeedImport">🤝 Importar Código de Amigo (Co-op)</label>
+                  <div style="display:flex; gap:8px;">
+                    <input type="text" id="inputCoopSeedImport" class="text-input" style="flex:1;" placeholder="Pega código KL1-XXXXXXXX-..." />
+                    <button class="btn btn-primary" id="btnApplySeedCode">Aplicar Código</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rando-presets-row">
+                <span class="field-label" style="margin-right:4px;">Perfiles rápidos:</span>
+                <button type="button" class="chip" data-rando-preset="classic">⚡ Randomlocke Clásico</button>
+                <button type="button" class="chip" data-rando-preset="chaos">🔥 Caos Total</button>
+                <button type="button" class="chip" data-rando-preset="light">🌿 Suave (Solo Salvajes y Entrenadores)</button>
+              </div>
+            </div>
+
+            <!-- Options Grid -->
+            <div class="rando-options-grid">
+              <!-- Panel 1: Pokédex y Reglas -->
+              <div class="glass-panel">
+                <div class="panel-title">📘 Pokédex y Equilibrio</div>
+                <p class="panel-desc">Elige qué generaciones pueden aparecer y el nivel de balanceo.</p>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Generaciones / Pokédex</span>
+                    <span class="setting-hint" id="randoPoolHint">Kanto (151) o Pokédex Nacional (809)</span>
+                  </div>
+                  <select class="select-input" id="rnd_pool">
+                    <option value="kanto">Kanto (151 + Alola)</option>
+                    <option value="natdex">Pokédex Nacional (809)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Poder similar (BST ±20%)</span>
+                    <span class="setting-hint">Evita encontrar Mewtwo al nivel 3 en Ruta 1</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_similar_bst"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Permitir Legendarios y Singulares</span>
+                    <span class="setting-hint">Incluye Aves, Mewtwo, Rayquaza, etc. en el pool</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_allow_legendaries"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Incluir Formas de Alola</span>
+                    <span class="setting-hint">Vulpix, Raichu, Ninetales, Exeggutor de Alola...</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_allow_alolan"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Panel 2: Inicial, Salvajes y Regalos -->
+              <div class="glass-panel">
+                <div class="panel-title">🌿 Inicial, Salvajes y Regalos</div>
+                <p class="panel-desc">Modifica los encuentros en rutas, regalos y compañero inicial.</p>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Pokémon Salvajes aleatorios</span>
+                    <span class="setting-hint">Rutas, cuevas, agua, cielo y cebos</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_wild"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Inicial Random garantizado en Ruta 1</span>
+                    <span class="setting-hint">Un Pokémon inicial aleatorio aparece al 45% en Ruta 1</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_route1_starter"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Randomizar Pikachu / Eevee compañero</span>
+                    <span class="setting-hint">Randomiza sus tipos, stats y ataques (mantiene modelo seguro)</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_partner_random"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Regalos, Estáticos e Intercambios NPC</span>
+                    <span class="setting-hint">Iniciales de Kanto, Lapras, fósiles, Snorlax, Legendarios</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_gifts_statics"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Mejorar ratio de captura mínimo</span>
+                    <span class="setting-hint">Facilita capturar evoluciones/legendarios al principio</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_wild_catch_boost"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Panel 3: Entrenadores y Ataques -->
+              <div class="glass-panel">
+                <div class="panel-title">⚔️ Entrenadores y Movimientos</div>
+                <p class="panel-desc">Equipos rivales, dificultad de niveles y ataques por nivel.</p>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Pokémon de Entrenadores aleatorios</span>
+                    <span class="setting-hint">Todos los entrenadores, Líderes de Gimnasio y Alto Mando</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_trainers"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Multiplicador de nivel (Dificultad)</span>
+                    <span class="setting-hint">Escala el nivel de los entrenadores enemigos</span>
+                  </div>
+                  <select class="select-input" id="rnd_trainer_level_mult">
+                    <option value="1.0">Normal (1.0x)</option>
+                    <option value="1.15">Difícil (+15%)</option>
+                    <option value="1.25">Extremo (+25%)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Ataques por nivel aleatorios (Learnsets)</span>
+                    <span class="setting-hint">Cada especie aprende ataques nuevos (siempre con 2 ofensivos al Nv 1)</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_learnsets"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Preferir ataques del mismo tipo (STAB)</span>
+                    <span class="setting-hint">Mayor probabilidad de aprender ataques de su tipo</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_prefer_stab"><span class="slider"></span></label>
+                </div>
+              </div>
+
+              <!-- Panel 4: Tipos, Stats, Evoluciones y Tiendas -->
+              <div class="glass-panel">
+                <div class="panel-title">🧪 Tipos, Stats, Evoluciones y Tiendas</div>
+                <p class="panel-desc">Reglas avanzadas para un Randomlocke todavía más impredecible.</p>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Tipos elementales aleatorios</span>
+                    <span class="setting-hint">Cambia los tipos de cada especie</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_random_types"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Estadísticas base aleatorias</span>
+                    <span class="setting-hint">Redistribuye PS/Atq/Def/Vel manteniendo el BST total</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_random_stats"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Compatibilidad de MTs</span>
+                    <span class="setting-hint">Quién puede aprender las 60 MTs del juego</span>
+                  </div>
+                  <select class="select-input" id="rnd_tm_compat">
+                    <option value="keep">Original</option>
+                    <option value="random">Aleatoria (45%)</option>
+                    <option value="all">Todas compatibles</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Evoluciones aleatorias</span>
+                    <span class="setting-hint">Cada Pokémon evoluciona a una especie distinta</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_evolutions"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Facilitar evoluciones por intercambio</span>
+                    <span class="setting-hint">Machoke, Kadabra, Haunter, Graveler evolucionan al Nv 36</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_fix_trade_evos"><span class="slider"></span></label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <span class="setting-name">Tiendas Poké Mart aleatorias</span>
+                    <span class="setting-hint">Mezcla objetos, piedras, bayas y MTs (mantiene Poké Ball y Poción)</span>
+                  </div>
+                  <label class="switch"><input type="checkbox" id="rnd_shops"><span class="slider"></span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="rando-info-note">
+              ℹ️ <strong>Nota sobre Habilidades:</strong> <em>Pokémon: Let's Go, Pikachu!/Eevee!</em> no tiene habilidades en combate en su motor original, por lo que el randomizador se enfoca en especies, tipos, estadísticas base, learnsets, MTs, evoluciones, entrenadores y tiendas.
+            </div>
+
+            <!-- Sticky Generate Footer -->
+            <div class="settings-savebar">
+              <span id="randoFooterStatus" style="font-size:13px; color:var(--text-dim);">Se generará un mod aislado exclusivo para este slot sin tocar tu Partida Principal.</span>
+              <div style="display:flex; gap:10px;">
+                <button class="btn" id="btnCancelRandoPanel">Cerrar opciones</button>
+                <button class="btn btn-primary" id="btnGenerateRandomizer">🎲 Randomizar Slot Ahora</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 2: COOPERATIVO ================= -->
+        <section class="view" id="view-coop">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Cooperativo Online (Link Play)</h1>
+              <p class="view-subtitle">Configura tu rol de Host o Cliente, comparte tu IP con un clic y sincroniza <code>coop.ini</code> automáticamente.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn" id="btnRefreshIps">Actualizar IPs</button>
+              <button class="btn btn-primary" id="btnCoopSaveAndPlay">Guardar y Jugar</button>
+            </div>
+          </div>
+
+          <!-- Role Selector Cards -->
+          <div class="mode-cards-grid">
+            <div class="mode-card" data-coop-mode="off">
+              <div class="mode-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>
+              </div>
+              <div>
+                <div class="mode-title">Individual (Offline)</div>
+                <div class="mode-desc">Juega en solitario sin abrir puertos ni esperar conexión remota.</div>
+              </div>
+            </div>
+
+            <div class="mode-card" data-coop-mode="host">
+              <div class="mode-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <div>
+                <div class="mode-title">Crear Sala (Host)</div>
+                <div class="mode-desc">Tu PC actúa como anfitrión del mundo salvaje. Comparte tu IP con tu amigo.</div>
+              </div>
+            </div>
+
+            <div class="mode-card" data-coop-mode="client">
+              <div class="mode-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              </div>
+              <div>
+                <div class="mode-title">Unirse a Sala (Cliente)</div>
+                <div class="mode-desc">Introduce la IP del Host para entrar en su mundo compartido.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="coop-grid">
+            <!-- Left Panel: Your IPs to share -->
+            <div class="glass-panel">
+              <div class="panel-title">
+                <span>🌐 Tus Direcciones IP</span>
+                <button class="btn btn-sm" id="btnCoopEyeToggle" style="margin-left:auto;">Ocultar IPs</button>
+              </div>
+              <p class="panel-desc">Si creas sala como <strong>Host</strong>, copia una de estas IPs y pásasela a tu amigo para que la pegue en modo Cliente.</p>
+
+              <div class="ip-list" id="ipListContainer">
+                <div class="ip-row">
+                  <div class="ip-meta">
+                    <span class="ip-tag">Detectando interfaces de red...</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="coop-tip-box">
+                <strong>💡 ¿Cómo conectar con un amigo por Internet?</strong><br/>
+                • <strong>Más fácil (sin abrir puertos):</strong> Usad <b>Radmin VPN</b>, <b>ZeroTier</b> o <b>Tailscale</b> y copiad la IP de VPN arriba.<br/>
+                • <strong>Misma casa (Wi-Fi / Cable):</strong> Usad la <b>IP Red Local (LAN)</b>.<br/>
+                • <strong>Directo por Internet:</strong> Abre el puerto <b>TCP + UDP <span id="tipPortNum">7777</span></b> en tu router y comparte tu <b>IP Pública</b>.
+              </div>
+            </div>
+
+            <!-- Right Panel: Connection Settings & Tester -->
+            <div class="glass-panel">
+              <div class="panel-title">🔗 Configuración de Conexión</div>
+              <p class="panel-desc" id="coopRightDesc">Ajusta la dirección del Host y el puerto de red.</p>
+
+              <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="field-group" id="coopIpFieldWrap">
+                  <label class="field-label" for="inputCoopIp">IP del Host (a la que te conectas)</label>
+                  <input type="text" id="inputCoopIp" class="text-input" placeholder="Ej: 26.142.80.15 o 192.168.1.45" />
+                  <div class="chip-row" id="recentIpsChips">
+                    <button type="button" class="chip" data-fill-ip="127.0.0.1">Localhost (127.0.0.1)</button>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="inputCoopPort">Puerto (TCP + UDP)</label>
+                  <input type="number" id="inputCoopPort" class="text-input" min="1" max="65535" value="7777" />
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:2px;">
+                  <button class="btn btn-primary" id="btnSaveCoop">Guardar en coop.ini</button>
+                  <button class="btn" id="btnTestConn">Probar conexión (Ping TCP)</button>
+                  <button class="btn" id="btnCoopLocalClient" title="Abre un 2º cliente local conectado a 127.0.0.1">2ª Ventana (Local)</button>
+                </div>
+
+                <div class="test-result" id="coopTestResult"></div>
+
+                <div class="sync-features">
+                  <div class="sync-feat"><span class="sync-check">✓</span> Overworld compartido (20Hz)</div>
+                  <div class="sync-feat"><span class="sync-check">✓</span> Pokémon salvajes 1:1</div>
+                  <div class="sync-feat"><span class="sync-check">✓</span> Pokémon seguidor real</div>
+                  <div class="sync-feat"><span class="sync-check">✓</span> Combates Dobles Co-op</div>
+                  <div class="sync-feat"><span class="sync-check">✓</span> Intercambios Online</div>
+                  <div class="sync-feat"><span class="sync-check">✓</span> Combates PvP</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW 3: MODS ================= -->
+        <section class="view" id="view-mods">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Gestor de Mods</h1>
+              <p class="view-subtitle">Activa, ordena o instala nuevos mods RomFS (<code>.zip</code> o carpeta) directamente en <code>mods/</code>.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn btn-primary" id="btnAddModZip">+ Agregar Mod (.zip)</button>
+              <button class="btn" id="btnAddModFolder">+ Agregar Carpeta</button>
+              <button class="btn" id="btnOpenModsFolder">Abrir carpeta mods/</button>
+              <button class="btn" id="btnReloadMods">Recargar</button>
+            </div>
+          </div>
+
+          <div class="mods-toolbar">
+            <input type="text" id="inputModSearch" class="text-input search-box" placeholder="Buscar mod por nombre..." />
+            <div class="status-pill" id="modsSummaryPill">0 mods detectados · 0 activos</div>
+          </div>
+
+          <div class="mods-list" id="modsListContainer"></div>
+        </section>
+
+        <!-- ================= VIEW 4: NOVEDADES ================= -->
+        <section class="view" id="view-changelog">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Novedades y Cambios</h1>
+              <p class="view-subtitle">Historial de funciones implementadas en tu build de <strong>Pokémon: Let's Go! Recomp</strong>.</p>
+            </div>
+          </div>
+          <div class="changelog-list" id="changelogContainer"></div>
+        </section>
+
+        <!-- ================= VIEW 5: AJUSTES ================= -->
+        <section class="view" id="view-settings">
+          <div class="view-header">
+            <div>
+              <h1 class="view-title">Ajustes del Juego</h1>
+              <p class="view-subtitle">Edita <code>larecomp.ini</code> de forma segura sin perder tus controles personalizados.</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn" id="btnOpenSettingsIni">Abrir larecomp.ini</button>
+              <button class="btn" id="btnReloadSettings">Recargar</button>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Gráficos -->
+            <div class="glass-panel">
+              <div class="panel-title">🖥 Gráficos y Rendimiento</div>
+              <p class="panel-desc">Resolución, tasa de fotogramas y anti-aliasing.</p>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Pantalla completa</span>
+                  <span class="setting-hint">Inicia el juego en modo fullscreen</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_fullscreen"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Límite de FPS</span>
+                  <span class="setting-hint">30 FPS original, 60 FPS recomendado</span>
+                </div>
+                <select class="select-input" id="set_fps">
+                  <option value="30">30 FPS</option>
+                  <option value="60">60 FPS</option>
+                  <option value="120">120 FPS</option>
+                  <option value="0">Sin límite</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Altura de render</span>
+                  <span class="setting-hint">Resolución vertical base</span>
+                </div>
+                <select class="select-input" id="set_render_height">
+                  <option value="720">720p</option>
+                  <option value="1080">1080p</option>
+                  <option value="1440">1440p (2K)</option>
+                  <option value="2160">2160p (4K)</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Escala de resolución</span>
+                  <span class="setting-hint">Multiplicador interno del renderizador</span>
+                </div>
+                <select class="select-input" id="set_resolution">
+                  <option value="match">Ajustar a ventana (match)</option>
+                  <option value="dynamic">Dinámica</option>
+                  <option value="50%">50%</option>
+                  <option value="75%">75%</option>
+                  <option value="1x">1x Nativo</option>
+                  <option value="2x">2x</option>
+                  <option value="3x">3x</option>
+                  <option value="4x">4x</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Anti-aliasing / Escalado</span>
+                  <span class="setting-hint">SMAA ligero o AMD FSR 3.1</span>
+                </div>
+                <select class="select-input" id="set_aa">
+                  <option value="off">Desactivado</option>
+                  <option value="smaa">SMAA</option>
+                  <option value="taa">TAA</option>
+                  <option value="fsr3">FSR 3.1</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Calidad FSR 3.1</span>
+                  <span class="setting-hint">Aplica si Anti-aliasing está en FSR 3.1</span>
+                </div>
+                <select class="select-input" id="set_fsr3_preset">
+                  <option value="native">Nativo (AA)</option>
+                  <option value="quality">Calidad</option>
+                  <option value="balanced">Equilibrado</option>
+                  <option value="performance">Rendimiento</option>
+                  <option value="ultra">Ultra Rendimiento</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Interfaz HD (UI 2x)</span>
+                  <span class="setting-hint">Duplica nitidez de menús y textos</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_ui2x"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Mostrar contador de FPS</span>
+                  <span class="setting-hint">Muestra los FPS en la esquina superior</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_show_fps"><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <!-- Postprocesado y Color -->
+            <div class="glass-panel">
+              <div class="panel-title">✨ Iluminación, Sombras y Color</div>
+              <p class="panel-desc">Efectos visuales avanzados y calibración de imagen.</p>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Oclusión ambiental (SSAO)</span>
+                  <span class="setting-hint">Sombras suaves de contacto</span>
+                </div>
+                <select class="select-input" id="set_ssao_level">
+                  <option value="0">Desactivado</option>
+                  <option value="1">Bajo</option>
+                  <option value="2">Medio</option>
+                  <option value="3">Alto</option>
+                  <option value="4">Ultra (+ Contact Shadows)</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Iluminación Global (GI)</span>
+                  <span class="setting-hint">Rebote de luz ambiental en tiempo real</span>
+                </div>
+                <select class="select-input" id="set_gi_level">
+                  <option value="0">Desactivado</option>
+                  <option value="1">Bajo</option>
+                  <option value="2">Medio</option>
+                  <option value="3">Alto</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Filtro de sombras</span>
+                  <span class="setting-hint">Suavizado de bordes de sombra</span>
+                </div>
+                <select class="select-input" id="set_shadow_filter">
+                  <option value="game">Original</option>
+                  <option value="bilinear">Bilineal</option>
+                  <option value="smooth">Suave (PCF)</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Brillo</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_brightness" min="0.5" max="1.5" step="0.05" />
+                  <span class="range-val" id="val_brightness">1.00</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Contraste</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_contrast" min="0.5" max="1.5" step="0.05" />
+                  <span class="range-val" id="val_contrast">1.00</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Saturación</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_saturation" min="0.0" max="2.0" step="0.05" />
+                  <span class="range-val" id="val_saturation">1.00</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Hilo de render dedicado</span>
+                  <span class="setting-hint">Mejora fluidez en CPUs multinúcleo</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_render_thread"><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <!-- Audio -->
+            <div class="glass-panel">
+              <div class="panel-title">🔊 Audio</div>
+              <p class="panel-desc">Volumen general y mezcla de sonido.</p>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Volumen maestro</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_volume" min="0.0" max="2.0" step="0.05" />
+                  <span class="range-val" id="val_volume">100%</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Reverberación ambiental</span>
+                  <span class="setting-hint">Efecto de eco en cuevas e interiores</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_reverb"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Audio en cinemáticas</span>
+                  <span class="setting-hint">Reproduce pista de vídeo de intros</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_movie_audio"><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <!-- Juego y Controles -->
+            <div class="glass-panel">
+              <div class="panel-title">🎮 Juego y Controles</div>
+              <p class="panel-desc">Idioma, mando y opciones de jugabilidad.</p>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Idioma del cliente (KantoLink)</span>
+                  <span class="setting-hint">Cambia el idioma de la interfaz del launcher al instante</span>
+                </div>
+                <select class="select-input" id="set_ui_lang">
+                  <option value="es">Español</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Idioma del juego</span>
+                </div>
+                <select class="select-input" id="set_game_lang">
+                  <option value="">Automático (Sistema)</option>
+                  <option value="es">Español</option>
+                  <option value="en">English</option>
+                  <option value="fr">Français</option>
+                  <option value="de">Deutsch</option>
+                  <option value="it">Italiano</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                  <option value="zh">中文</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Distribución de mando</span>
+                  <span class="setting-hint">Orden de botones A/B/X/Y</span>
+                </div>
+                <select class="select-input" id="set_pad_layout">
+                  <option value="switch">Nintendo Switch</option>
+                  <option value="xbox">Xbox / PC</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Mover personaje con Cruceta (D-Pad)</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_dpad_move"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Combates contra salvajes</span>
+                  <span class="setting-hint">Habilita el modo batalla salvaje si aplica</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_wild_battle"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Saltar selector inicial de mando</span>
+                  <span class="setting-hint">Entra más rápido al menú del juego</span>
+                </div>
+                <label class="switch"><input type="checkbox" id="set_skip_controller"><span class="slider"></span></label>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Sensibilidad de ratón</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_mouse_sens" min="0.2" max="3.0" step="0.05" />
+                  <span class="range-val" id="val_mouse_sens">1.00</span>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <span class="setting-name">Zona muerta del stick</span>
+                </div>
+                <div class="range-wrap">
+                  <input type="range" id="set_stick_deadzone" min="0.02" max="0.45" step="0.01" />
+                  <span class="range-val" id="val_stick_deadzone">0.15</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-savebar">
+            <span id="settingsDirtyLabel" style="font-size:13px; color:var(--text-dim);">Los cambios se guardan directamente en <code>larecomp.ini</code></span>
+            <div style="display:flex; gap:10px;">
+              <button class="btn" id="btnResetSettingsForm">Descartar</button>
+              <button class="btn btn-primary" id="btnSaveSettings">Guardar ajustes</button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-box">
+      <div class="modal-title" id="modalTitle">Confirmar acción</div>
+      <div class="modal-body" id="modalBody">¿Seguro que deseas continuar?</div>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Cancelar</button>
+        <button class="btn btn-danger" id="modalConfirm">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Slot Modal -->
+  <div class="modal-backdrop" id="renameModal">
+    <div class="modal-box">
+      <div class="modal-title">Renombrar partida</div>
+      <div class="modal-body" style="margin-bottom:12px;">Elige un nombre fácil de recordar para esta ranura (ej. <em>Randomlocke con Juan</em>).</div>
+      <input type="text" id="inputRenameSlot" class="text-input" maxlength="36" style="width:100%; margin-bottom:16px;" placeholder="Nombre de la ranura" />
+      <div class="modal-actions">
+        <button class="btn" id="renameCancel">Cancelar</button>
+        <button class="btn btn-primary" id="renameSave">Guardar nombre</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Run Language Picker Modal -->
+  <div class="modal-backdrop" id="langPickerModal">
+    <div class="modal-box lang-picker-box">
+      <div class="lang-picker-badge">🌐 KantoLink</div>
+      <div class="modal-title" style="font-size:20px; text-align:center;">Elige tu idioma · Choose your language</div>
+      <div class="modal-body" style="text-align:center; margin-bottom:18px;">
+        Selecciona el idioma del cliente. Podrás cambiarlo siempre en <strong>Ajustes</strong>.<br/>
+        <span style="opacity:0.78;">Select the launcher language. You can change it anytime in <strong>Settings</strong>.</span>
+      </div>
+      <div class="lang-cards-grid">
+        <button type="button" class="lang-card" data-pick-lang="es">
+          <span class="lang-card-flag">🇪🇸</span>
+          <span class="lang-card-name">Español</span>
+          <span class="lang-card-sub">España / Latinoamérica</span>
+        </button>
+        <button type="button" class="lang-card" data-pick-lang="en">
+          <span class="lang-card-flag">🇬🇧</span>
+          <span class="lang-card-name">English</span>
+          <span class="lang-card-sub">US / International</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

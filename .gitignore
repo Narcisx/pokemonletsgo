@@ -1,0 +1,50 @@
+# Game files, dumps, and keys — NEVER commit copyrighted Nintendo files
+*.xci
+*.nsp
+*.nca
+*.nso
+*.keys
+prod.keys
+title.keys
+extracted/
+extracted-*/
+generated/
+generated-*/
+LetsGo_Extracted/
+CopiasJuegos/
+Pokemon Lets Go Pikachu/
+Pokemon Lets Go Eevee/
+
+# Build outputs and compiled executables
+build/
+KantoLink.exe
+launcher/stub/*.res
+
+# Reference repositories, tools binaries, Python venv & caches
+reference/
+tools/bin/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+logs/
+
+# Runtime-generated files (saves, shader caches, local configs, mods)
+cache/
+save/
+save-*/
+saves/
+savedata.bin
+*.sav
+larecomp.ini
+coop.ini
+launcher/launcher_state.json
+*.log
+mods/
+
+# NVIDIA driver logs created in the working directory
+NVIDIA Corporation/
+
+# Switch system fonts dumped from your console (fonts/README.md)
+fonts/*.bfttf
+fonts/*.ttf

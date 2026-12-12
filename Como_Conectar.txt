@@ -1,0 +1,10 @@
+HOST: 
+cd "/c/PORTS a PC/Switch2/pokemonletsgo"
+LARECOMP_COOP_MODE=host ./build/lasrecomp.exe extracted --play
+
+Cliente:
+cd "/c/PORTS a PC/Switch2/pokemonletsgo"
+LARECOMP_COOP_MODE=client LARECOMP_COOP_IP=127.0.0.1 ./build/lasrecomp.exe extracted --play
+
+
+error combates

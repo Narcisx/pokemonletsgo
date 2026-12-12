@@ -1,0 +1,7 @@
+# Configuracion de Cooperativo Online (copia este archivo como coop.ini junto al ejecutable)
+# mode: off | host | client
+mode=host
+# ip: direccion IP del Host (solo usada por client; usa 127.0.0.1 para pruebas locales)
+ip=127.0.0.1
+# port: puerto TCP/UDP (por defecto 7777)
+port=7777
