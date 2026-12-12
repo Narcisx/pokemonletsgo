@@ -139,6 +139,7 @@ uint64_t rt_addr(uint64_t eevee);
 #define BTL_REPLY_MAX_PAYLOAD  48u      // BTL_CLIENT send_buf at +0x230 is 0x2C (44) bytes
 #define BTL_REPLY_BUF_LIMIT    0x2Cu
 #define BTL_REPLY_Q_CAP        16u
+#define BTL_REQ_PEER_ENDED     0xFFFFu
 
 typedef struct NetPokeRaw {
     uint8_t pb7[PB7_FULL_SIZE];
@@ -284,6 +285,7 @@ static NetBattleReplyPkt g_reply_q[BTL_REPLY_Q_CAP];
 static uint32_t g_reply_q_head;
 static uint32_t g_reply_q_tail;
 static bool g_wait_logged;
+static bool g_peer_battle_ended;
 
 // Thread-local stash for BTL_POKEPARAM::Setup post-observer
 static __thread uint64_t t_bpp_obj;
@@ -297,6 +299,7 @@ static void reset_turn_sync_locked(void) {
     g_reply_q_tail = 0;
     memset(g_reply_q, 0, sizeof(g_reply_q));
     g_wait_logged = false;
+    g_peer_battle_ended = false;
 }
 
 RT_ON_RESET(net_battle_reset) {
@@ -776,6 +779,14 @@ static void on_pkt_battle_action(uint8_t type, const uint8_t *payload, uint32_t 
 
     NetBattleReplyPkt pkt;
     memcpy(&pkt, payload, sizeof(pkt));
+    if (pkt.req_type == BTL_REQ_PEER_ENDED) {
+        pthread_mutex_lock(&g_btl_lock);
+        g_peer_battle_ended = true;
+        pthread_mutex_unlock(&g_btl_lock);
+        LOG("[net/btl] RX PKT_BATTLE_ACTION PEER_ENDED (cid=%u) — releasing any remaining wait to native AI\n",
+            (unsigned)pkt.sender_cid);
+        return;
+    }
     uint32_t w0 = 0, w1 = 0;
     if (pkt.payload_len >= 4u) memcpy(&w0, pkt.payload + 0, 4u);
     if (pkt.payload_len >= 8u) memcpy(&w1, pkt.payload + 4, 4u);
@@ -1653,6 +1664,15 @@ static int on_battle_event_update_hook(Cpu *c, uint64_t addr) {
                 // so f_7000a52cc0 -> f_7000319b90 saves it natively! (restore_local_party_after_battle is a no-op.)
                 restore_local_party_after_battle(c, ev);
 
+                if (g_in_coop_battle && net_is_connected()) {
+                    NetBattleReplyPkt end_pkt;
+                    memset(&end_pkt, 0, sizeof(end_pkt));
+                    end_pkt.req_type = BTL_REQ_PEER_ENDED;
+                    end_pkt.sender_cid = net_is_host() ? 0u : 2u;
+                    net_send_reliable(PKT_BATTLE_ACTION, &end_pkt, sizeof(end_pkt));
+                    LOG("[net/btl] %s TX PEER_ENDED at state 5\n", net_is_host() ? "Host" : "Client");
+                }
+
                 pthread_mutex_lock(&g_btl_lock);
                 if (g_launched_via_field_update) {
                     g_need_fadein_ev = ev;
@@ -2237,6 +2257,15 @@ static int handle_remote_ai_reply(Cpu *c, const char *fn_name) {
     pthread_mutex_unlock(&g_btl_lock);
 
     if (!got) {
+        pthread_mutex_lock(&g_btl_lock);
+        bool peer_ended = g_peer_battle_ended;
+        pthread_mutex_unlock(&g_btl_lock);
+        if (peer_ended) {
+            LOG("[net/btl] %s: peer already finished battle -> letting native AI finish remaining turn (%s req=%u)\n",
+                net_is_host() ? "Host" : "Client", fn_name, req_type);
+            g_wait_logged = false;
+            return 0;
+        }
         if (!g_wait_logged) {
             g_wait_logged = true;
             LOG("[net/btl] %s waiting for remote peer (cid=%u, req=%u, %s)...\n",

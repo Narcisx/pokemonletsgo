@@ -1093,21 +1093,21 @@ def build_all_mega_stones_and_shop(manifest: dict):
     item_dir_out = os.path.join(OUT_ROMFS, "bin", "pokelib", "item")
     os.makedirs(item_dir_out, exist_ok=True)
 
-    # 8a. Ensure all 15 Kanto Mega Stones are price=0 (already pocket 5 in stock LGPE)
+    # 8a. Ensure all 15 Kanto Mega Stones are 30,000₽ (3000 * 10, vanilla Indigo Plateau price; pocket 5)
     for iid in kanto_stones:
         src = os.path.join(LGPE, "bin", "pokelib", "item", f"item{iid:03d}.dat")
         ba = bytearray(open(src, "rb").read())
         assert len(ba) == 36
-        struct.pack_into("<H", ba, 0x00, 0)
+        struct.pack_into("<H", ba, 0x00, 3000)
         with open(os.path.join(item_dir_out, f"item{iid:03d}.dat"), "wb") as f:
             f.write(ba)
 
-    # 8b. Patch all 32 Non-Kanto Mega Stones -> price=0, pocket=5 (0x029F), unique sort idx (0x74..0x93)
+    # 8b. Patch all 32 Non-Kanto Mega Stones -> 30,000₽, pocket=5 (0x029F), unique sort idx (0x74..0x93)
     for idx, iid in enumerate(non_kanto_stones):
         src = os.path.join(LGPE, "bin", "pokelib", "item", f"item{iid:03d}.dat")
         ba = bytearray(open(src, "rb").read())
         assert len(ba) == 36
-        struct.pack_into("<H", ba, 0x00, 0)       # 0₽
+        struct.pack_into("<H", ba, 0x00, 3000)    # 30,000₽ (vanilla Indigo Plateau Mega Stone price)
         struct.pack_into("<H", ba, 0x08, 0x029F)  # Pocket 5 (Power-Up / Mega Stones)
         ba[0x0F] = 0x74 + idx                     # Unique sort order right after Mewtwonite Y (0x73)
         with open(os.path.join(item_dir_out, f"item{iid:03d}.dat"), "wb") as f:
@@ -1121,7 +1121,7 @@ def build_all_mega_stones_and_shop(manifest: dict):
     with open(os.path.join(item_dir_out, "field_pocket.dat"), "wb") as f:
         f.write(fp_ba)
 
-    # 8d. Rebuild bin/app/shop/shop_data.bin adding ALL 47 Mega Stones to all 9 Poké Mart badge tiers!
+    # 8d. Rebuild bin/app/shop/shop_data.bin adding ALL 47 Mega Stones ONLY at 7-8 Gym Badges (Key Stone tier)
     src_shop = os.path.join(LGPE, "bin", "app", "shop", "shop_data.bin")
     sd = open(src_shop, "rb").read()
     r = bpl.fb_root(sd); rf, _ = bpl.fb_vtable(sd, r)
@@ -1148,9 +1148,10 @@ def build_all_mega_stones_and_shop(manifest: dict):
             tt = bpl.fb_tbl(sd, tvs, ti); ttf, _ = bpl.fb_vtable(sd, tt)
             ivs, ivn = bpl.fb_vec(sd, tt, ttf[0])
             items = [struct.unpack_from("<I", sd, ivs + j * 4)[0] for j in range(ivn)]
-            for iid in all_stones:
-                if iid not in items:
-                    items.append(iid)
+            if ti >= 7:
+                for iid in all_stones:
+                    if iid not in items:
+                        items.append(iid)
             tiers.append(items)
         tiered_shops.append((h, tiers))
 
