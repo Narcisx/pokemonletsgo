@@ -15,6 +15,21 @@ A feature-expanded fork of **[Let's Go Recomp](https://github.com/raulzrrs/letsg
 
 ---
 
+## Quick Start (3 Simple Steps — No Coding, Python, or MSYS2 Required)
+
+> **[Download the latest Windows Release (`KantoLink-v0.1.0-windows.zip`) →](https://github.com/Narcisx/pokemonletsgo/releases)**
+
+The pre-built Windows release is **100% self-contained** (includes the standalone launcher, runtime, recompiler, and bundled Zig toolchain — nothing extra to install).
+
+1. **Download & Extract:** Download `KantoLink-v0.1.0-windows.zip` from **[GitHub Releases](https://github.com/Narcisx/pokemonletsgo/releases)** and extract it anywhere (e.g., `C:\Games\KantoLink\`).
+2. **Select Your Game Folder:** Double-click **`KantoLink.exe`** → open **Game Setup** → select your extracted *Pokémon: Let's Go!* folder containing `exefs/` and `romfs/`.
+   - KantoLink automatically copies the files, packs `romfs.bin`, and compiles `lasgame.dll` in one step *(first-time recompilation takes ~10–50 minutes depending on your CPU; you only do this once)*.
+   - *Need `exefs` + `romfs`?* Dump them directly from your Switch using `nxdumptool`, or extract your own dump in Ryujinx (**Right-click game → Extract Data → ExeFS & RomFS**). Raw `.nsp`/`.xci` decryption is intentionally not bundled to stay completely clear of Switch decryption keys.
+3. **Click Play!**
+   - **Optional — National Dex (Gen 1–7) in 1 Click:** Inside the same **Game Setup** window, point to your extracted *Pokémon Shield* `romfs` folder and decrypted *Pokémon Ultra Sun* `.3ds` ROM, then click **Generate & Install National Dex** (uses KantoLink's built-in Python — no external Python required).
+
+---
+
 ## Screenshots
 
 ### KantoLink Launcher
@@ -112,36 +127,35 @@ Place the extracted `exefs/` and `romfs/` directories inside an `extracted/` fol
 
 ---
 
-## Building & Setup (Windows)
+## Building from Source (Developers Only)
+
+> Regular players do **not** need to follow this section — just download the ready-to-use ZIP from **[GitHub Releases](https://github.com/Narcisx/pokemonletsgo/releases)** and follow the **Quick Start** at the top.
+
+<details>
+<summary><strong>Click to expand developer build instructions (MSYS2 / Clang / Python)</strong></summary>
 
 ### 1. Prerequisites
 - **[MSYS2](https://www.msys2.org/)** (UCRT64 environment) with `clang`, `make`, SDL3, Vulkan SDK / `shaderc`, FFmpeg, etc. — see [docs/COMPILAR-WINDOWS.md](docs/COMPILAR-WINDOWS.md) for the complete package list and compilation steps.
-- **Python 3.10+** with `pywebview` (for the KantoLink desktop launcher):
+- **Python 3.10+** with `pywebview` (and `pyinstaller` if packaging a standalone `KantoLink.exe`):
   ```powershell
-  pip install pywebview
+  pip install pywebview pyinstaller
   ```
 
 ### 2. Build the Recompiled Runtime
 Follow [docs/COMPILAR-WINDOWS.md](docs/COMPILAR-WINDOWS.md) from an MSYS2 UCRT64 shell to generate and compile `build/lasrecomp.exe` (links `-lws2_32` for Winsock2 Co-op networking).
 
-### 3. Build the KantoLink Launcher Stub (Optional)
-From MSYS2 UCRT64:
-```bash
-windres launcher/stub/kantolink.rc -O coff -o launcher/stub/kantolink.res
-clang -O2 -mwindows -municode launcher/stub/kantolink_stub.c launcher/stub/kantolink.res -o KantoLink.exe -luser32 -lshell32
-```
-Or run the launcher directly with Python:
+### 3. Run or Package the KantoLink Launcher
+Run directly from source with Python:
 ```powershell
 python launcher/app.py
 ```
+Or package a standalone `KantoLink.exe` (zero Python dependency on target PCs) with PyInstaller:
+```powershell
+pyinstaller --onefile --windowed --name KantoLink --icon launcher/ui/assets/kantolink.ico --add-data "launcher/ui;ui" --paths launcher --collect-all webview --hidden-import runpy --hidden-import argparse --hidden-import concurrent.futures --distpath . launcher/app.py
+```
 
-### 4. Building the National Dex Mod (`mods/national_dex`)
-Because `mods/national_dex` contains assets derived from official Pokémon games, it is **not** included in this repository. You can rebuild it locally from your own legally dumped copies of:
-- ***Pokémon: Let's Go, Pikachu!*** (extracted `romfs/`)
-- ***Pokémon Shield*** (Switch, extracted `romfs/` — source for 371 Gen 2–7 models & Mega Stone icons)
-- ***Pokémon Ultra Sun*** (3DS, extracted `romfs/` — source for 318 Gen 2–7 models, Mega poses & pixel-art icons)
-
-Once your dumps are in place (see path variables at the top of `tools/build_national_dex.py` and full technical details in [docs/NATIONAL_DEX_MOD.md](docs/NATIONAL_DEX_MOD.md)):
+### 4. Building the National Dex Mod via CLI (`mods/national_dex`)
+End users can build this directly inside `KantoLink.exe` (**Game Setup**). To run the builder from the command line using your own legally dumped copies of *Let's Go, Pikachu!*, *Pokémon Shield* (extracted `romfs/`), and *Pokémon Ultra Sun* (decrypted `.3ds`):
 ```powershell
 # 1. Generate the 689-entry National Dex manifest (optional, already included in tools/natdex_manifest.json)
 python tools/generate_natdex_manifest.py
@@ -152,7 +166,9 @@ python tools/build_national_dex.py --force --workers 12
 # 3. Verify integrity across all 9 mod subsystems (models, Megas, icons, audio, tables, encounters, capture)
 python tools/verify_national_dex.py
 ```
-Partial rebuild flags are also supported (`--only-models`, `--only-capture`, `--only-item-icons`). Once built, enable `national_dex` (and `all_moves_fx` if installed) in KantoLink's **Mods** tab or in `larecomp.ini` (`mod = national_dex|all_moves_fx`).
+Partial rebuild flags are also supported (`--only-models`, `--only-capture`, `--only-item-icons`). See [docs/NATIONAL_DEX_MOD.md](docs/NATIONAL_DEX_MOD.md) for full technical details.
+
+</details>
 
 ---
 
