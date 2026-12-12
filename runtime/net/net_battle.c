@@ -208,6 +208,7 @@ static uint8_t g_orig_desc[BTL_DESC_SIZE];
 static bool g_orig_desc_valid;
 static uint64_t g_battle_rng_seed;
 static uint64_t g_battle_wait_start_ns;
+static uint64_t g_remote_battle_rx_ns;
 static NetPartyData g_local_party;
 static bool g_local_party_ready;
 static NetPartyData g_remote_party;
@@ -284,6 +285,7 @@ RT_ON_RESET(net_battle_reset) {
     g_launching_remote_battle = false;
     g_launched_via_field_update = false;
     g_remote_battle_pending = false;
+    g_remote_battle_rx_ns = 0;
     g_orig_desc_valid = false;
     g_battle_rng_seed = 0;
     g_battle_wait_start_ns = 0;
@@ -716,6 +718,7 @@ static void on_pkt_battle_start(uint8_t type, const uint8_t *payload, uint32_t l
         g_remote_party = pkt.party;
         g_remote_party_ready = true;
         g_remote_battle_pending = true;
+        g_remote_battle_rx_ns = plat_now_ns();
     }
     // Do NOT set g_in_coop_battle here: this peer may currently be inside a local wild battle.
     // g_in_coop_battle is armed only when the synced trainer BattleEvent actually starts!
@@ -2390,24 +2393,35 @@ void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
     }
 
     // 2. Priority A: Launch pending Co-op Trainer Battle from peer
+    // Only inject via FIELD_UPDATE when P1 is in free controllable overworld!
+    // If P1 is currently inside a cutscene/dialogue (e.g. Oak's Lab Rival intro), DO NOT push a second
+    // BattleEvent on top of the active AMX script — let the cutscene finish and hit on_battle_start()
+    // (which cleanly upgrades it via peer_had_pending) or wait until P1 returns to free overworld.
+    bool p1_free = net_overworld_is_p1_free();
     bool launch_coop = false;
     uint64_t seed = 0;
     uint8_t desc_copy[BTL_DESC_SIZE];
+    uint64_t now_ns = plat_now_ns();
     pthread_mutex_lock(&g_btl_lock);
     if (g_remote_battle_pending && !g_in_pvp_battle) {
-        g_remote_battle_pending = false;
-        memcpy(desc_copy, g_remote_desc, BTL_DESC_SIZE);
-        seed = g_battle_rng_seed;
-        g_launching_remote_battle = true;
-        g_launched_via_field_update = true;
-        g_in_coop_battle = true;
-        g_coop_rule = 0;
-        g_coop_multi = 0;
-        g_coop_party_merged = false;
-        g_last_btl_state = ~0u;
-    g_need_fadein_ev = 0;
-        reset_turn_sync_locked();
-        launch_coop = true;
+        if (g_remote_battle_rx_ns != 0 && (now_ns - g_remote_battle_rx_ns) > 55000000000ull) {
+            g_remote_battle_pending = false;
+            LOG("[net/btl] Expired stale pending remote trainer battle after 55s\n");
+        } else if (p1_free) {
+            g_remote_battle_pending = false;
+            memcpy(desc_copy, g_remote_desc, BTL_DESC_SIZE);
+            seed = g_battle_rng_seed;
+            g_launching_remote_battle = true;
+            g_launched_via_field_update = true;
+            g_in_coop_battle = true;
+            g_coop_rule = 0;
+            g_coop_multi = 0;
+            g_coop_party_merged = false;
+            g_last_btl_state = ~0u;
+            g_need_fadein_ev = 0;
+            reset_turn_sync_locked();
+            launch_coop = true;
+        }
     }
     pthread_mutex_unlock(&g_btl_lock);
 
@@ -2435,7 +2449,7 @@ void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
     bool launch_pvp_client = false;
     NetPvpStartPkt start_copy;
     pthread_mutex_lock(&g_btl_lock);
-    if (g_pvp_remote_start_pending) {
+    if (g_pvp_remote_start_pending && p1_free) {
         g_pvp_remote_start_pending = false;
         start_copy = g_pvp_pending_start;
         g_in_pvp_battle = true;

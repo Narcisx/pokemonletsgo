@@ -1704,3 +1704,11 @@ uint64_t net_overworld_field_sys(void) {
     pthread_mutex_unlock(&g_ow_lock);
     return p;
 }
+
+bool net_overworld_is_p1_free(void) {
+    uint64_t now = plat_now_ns();
+    pthread_mutex_lock(&g_ow_lock);
+    bool free_now = (g_p1_free_frame_ns != 0) && (now - g_p1_free_frame_ns < OW_P1_FREE_WINDOW_NS);
+    pthread_mutex_unlock(&g_ow_lock);
+    return free_now;
+}

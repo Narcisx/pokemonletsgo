@@ -32,6 +32,9 @@ bool net_overworld_same_map(void);
 // Latest observed FieldSystem pointer (0 if not in field).
 uint64_t net_overworld_field_sys(void);
 
+// True when local P1 is in free controllable overworld (MOVE_FN ran recently, not in cutscene/dialogue/battle/menu).
+bool net_overworld_is_p1_free(void);
+
 // Called from input.c on every controller poll (with raw local buttons before net injection)
 // to mirror A-button dialogue advances during synced overworld events/cutscenes.
 void net_overworld_on_input_poll(uint64_t buttons);
