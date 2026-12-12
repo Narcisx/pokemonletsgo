@@ -604,6 +604,13 @@ class KantoLinkAPI:
         self._game_procs: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
+        self._natdex_job: dict[str, Any] = {
+            "running": False,
+            "done": False,
+            "ok": False,
+            "error": "",
+            "log": [],
+        }
 
         # Background thread to monitor running game processes and track playtime
         self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
@@ -1343,12 +1350,15 @@ class KantoLinkAPI:
         if not GAME_EXE.exists():
             return {
                 "ok": False,
-                "error": f"No se encontró el ejecutable del juego en {GAME_EXE}. Compila primero el proyecto.",
+                "needs_setup": True,
+                "error": f"No se encontró el ejecutable del juego en {GAME_EXE}.",
             }
-        if not EXTRACTED_DIR.exists():
+        has_game_dll = (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists()
+        if not EXTRACTED_DIR.exists() or not has_game_dll:
             return {
                 "ok": False,
-                "error": f"No se encontró la carpeta de datos extraídos ({EXTRACTED_DIR}).",
+                "needs_setup": True,
+                "error": f"Falta configurar tu copia extraída de Pokémon: Let's Go! ({EXTRACTED_DIR}).",
             }
 
         target_slot_id = slot_id or str(self._state.get("active_slot_id") or "slot_1")
@@ -1404,6 +1414,193 @@ class KantoLinkAPI:
             override_port=port,
             is_local_client=True,
         )
+
+    # --- Game Setup & National Dex Builder ---
+
+    def get_setup_status(self) -> dict[str, Any]:
+        default_shield = BASE_DIR / "CopiasJuegos" / "Shield_Extracted"
+        default_usum = BASE_DIR / "CopiasJuegos" / "Pokemon UltraSol" / "Pokemon UltraSol.3ds"
+        shield_path = str(self._state.get("setup_shield_path") or (str(default_shield) if default_shield.is_dir() else ""))
+        usum_path = str(self._state.get("setup_usum_path") or (str(default_usum) if default_usum.is_file() else ""))
+        with self._lock:
+            job_copy = {
+                "running": bool(self._natdex_job["running"]),
+                "done": bool(self._natdex_job["done"]),
+                "ok": bool(self._natdex_job["ok"]),
+                "error": str(self._natdex_job["error"]),
+                "log": list(self._natdex_job["log"][-30:]),
+            }
+        return {
+            "has_runtime": GAME_EXE.exists(),
+            "has_extracted": (EXTRACTED_DIR / "exefs" / "main").exists(),
+            "has_game_dll": (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists(),
+            "has_natdex": (MODS_DIR / "national_dex" / "romfs").is_dir(),
+            "shield_path": shield_path,
+            "usum_path": usum_path,
+            "natdex_job": job_copy,
+        }
+
+    def pick_setup_folder(self, title: str = "Select folder") -> dict[str, Any]:
+        if not self._window:
+            return {"ok": False, "path": ""}
+        try:
+            dlg_type = getattr(webview, "FOLDER_DIALOG", None)
+            if dlg_type is None and hasattr(webview, "FileDialog"):
+                dlg_type = webview.FileDialog.FOLDER
+            res = self._window.create_file_dialog(dlg_type)
+            if res and len(res) > 0:
+                return {"ok": True, "path": str(res[0])}
+            return {"ok": False, "path": ""}
+        except Exception as e:
+            return {"ok": False, "path": "", "error": str(e)}
+
+    def pick_setup_file(self, title: str = "Select file") -> dict[str, Any]:
+        if not self._window:
+            return {"ok": False, "path": ""}
+        try:
+            dlg_type = getattr(webview, "OPEN_DIALOG", None)
+            if dlg_type is None and hasattr(webview, "FileDialog"):
+                dlg_type = webview.FileDialog.OPEN
+            res = self._window.create_file_dialog(
+                dlg_type,
+                allow_multiple=False,
+                file_types=("Nintendo 3DS ROM (*.3ds;*.cci)", "All files (*.*)"),
+            )
+            if res and len(res) > 0:
+                return {"ok": True, "path": str(res[0])}
+            return {"ok": False, "path": ""}
+        except Exception as e:
+            return {"ok": False, "path": "", "error": str(e)}
+
+    def import_letsgo_folder(self, src_path: str) -> dict[str, Any]:
+        src = Path(src_path).resolve()
+        if not src.is_dir():
+            return {"ok": False, "error": "Selected folder does not exist."}
+        if not (src / "exefs" / "main").exists():
+            return {"ok": False, "error": "Invalid folder: missing exefs/main inside the selected directory."}
+        has_romfs_dir = (src / "romfs").is_dir()
+        has_romfs_bin = (src / "romfs.bin").is_file()
+        if not has_romfs_dir and not has_romfs_bin:
+            return {"ok": False, "error": "Invalid folder: missing romfs/ or romfs.bin inside the selected directory."}
+        try:
+            EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
+            if src != EXTRACTED_DIR.resolve():
+                shutil.copytree(src / "exefs", EXTRACTED_DIR / "exefs", dirs_exist_ok=True)
+                if has_romfs_bin:
+                    shutil.copy2(src / "romfs.bin", EXTRACTED_DIR / "romfs.bin")
+                if has_romfs_dir:
+                    shutil.copytree(src / "romfs", EXTRACTED_DIR / "romfs", dirs_exist_ok=True)
+            return {"ok": True, "status": self.get_setup_status()}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def launch_recompiler_setup(self) -> dict[str, Any]:
+        """Opens build/lasrecomp.exe without --play so the built-in setup screen can select & compile lasgame.dll."""
+        if not GAME_EXE.exists():
+            return {"ok": False, "error": f"Missing {GAME_EXE}"}
+        env = os.environ.copy()
+        extra_bins = [r"C:\msys64\ucrt64\bin", r"C:\msys64\usr\bin", str(BASE_DIR / "build")]
+        existing_bins = [b for b in extra_bins if os.path.isdir(b)]
+        if existing_bins:
+            env["PATH"] = ";".join(existing_bins) + ";" + env.get("PATH", "")
+        try:
+            subprocess.Popen([str(GAME_EXE)], cwd=str(BASE_DIR), env=env)
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def start_natdex_build(self, shield_dir: str, usum_rom: str) -> dict[str, Any]:
+        with self._lock:
+            if self._natdex_job["running"]:
+                return {"ok": False, "error": "National Dex build is already running."}
+
+        sh = Path(shield_dir.strip())
+        us = Path(usum_rom.strip())
+        if not sh.is_dir() or not (sh / "bin" / "archive" / "pokemon").is_dir():
+            return {
+                "ok": False,
+                "error": "Invalid Pokémon Shield folder: expected bin/archive/pokemon inside the extracted Shield romfs.",
+            }
+        if not us.is_file():
+            return {"ok": False, "error": "Invalid Pokémon Ultra Sun file: select your decrypted .3ds ROM."}
+        if not (EXTRACTED_DIR / "romfs").is_dir():
+            return {"ok": False, "error": "Missing extracted/romfs from Pokémon: Let's Go! first."}
+
+        script = BASE_DIR / "tools" / "build_national_dex.py"
+        if not script.is_file():
+            return {"ok": False, "error": f"Missing {script}"}
+
+        py_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+        py_cmd = str(py_exe) if py_exe.is_file() else (shutil.which("python") or "python")
+
+        self._state["setup_shield_path"] = str(sh)
+        self._state["setup_usum_path"] = str(us)
+        save_launcher_state(self._state)
+
+        with self._lock:
+            self._natdex_job = {
+                "running": True,
+                "done": False,
+                "ok": False,
+                "error": "",
+                "log": [f"[Setup] Building National Dex mod with {py_cmd}..."],
+            }
+
+        def _worker() -> None:
+            env = os.environ.copy()
+            env["SHIELD_EXTRACTED_DIR"] = str(sh)
+            env["USUM_ROM_PATH"] = str(us)
+            env["PYTHONUNBUFFERED"] = "1"
+            try:
+                proc = subprocess.Popen(
+                    [py_cmd, str(script), "--force", "--workers", "8"],
+                    cwd=str(BASE_DIR),
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                )
+                assert proc.stdout is not None
+                for line in proc.stdout:
+                    ln = line.rstrip()
+                    if ln:
+                        with self._lock:
+                            self._natdex_job["log"].append(ln)
+                            if len(self._natdex_job["log"]) > 200:
+                                self._natdex_job["log"] = self._natdex_job["log"][-120:]
+                rc = proc.wait()
+                if rc == 0:
+                    # Auto-enable national_dex in larecomp.ini
+                    try:
+                        mods_now = self._get_active_mod_list()
+                        if "national_dex" not in mods_now:
+                            mods_now.insert(0, "national_dex")
+                            self.set_active_mods(mods_now)
+                    except Exception:
+                        pass
+                    with self._lock:
+                        self._natdex_job["running"] = False
+                        self._natdex_job["done"] = True
+                        self._natdex_job["ok"] = True
+                        self._natdex_job["log"].append("[OK] National Dex mod built and enabled!")
+                else:
+                    with self._lock:
+                        self._natdex_job["running"] = False
+                        self._natdex_job["done"] = True
+                        self._natdex_job["ok"] = False
+                        self._natdex_job["error"] = f"Builder exited with code {rc}"
+            except Exception as e:
+                with self._lock:
+                    self._natdex_job["running"] = False
+                    self._natdex_job["done"] = True
+                    self._natdex_job["ok"] = False
+                    self._natdex_job["error"] = str(e)
+
+        threading.Thread(target=_worker, daemon=True).start()
+        return {"ok": True}
 
 
 # ---------------------------------------------------------------------------

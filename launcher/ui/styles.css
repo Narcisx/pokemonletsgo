@@ -1902,3 +1902,99 @@ input, select, textarea {
   font-size: 12px;
   color: var(--text-dim);
 }
+
+/* ================= GAME SETUP WIZARD MODAL ================= */
+.setup-wizard-box {
+  max-width: 660px;
+  width: 92vw;
+  max-height: 86vh;
+  overflow-y: auto;
+}
+.setup-wizard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.setup-step-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.setup-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.setup-step-desc {
+  font-size: 12.5px;
+  color: var(--text-muted, #9fb0c7);
+  margin: 0 0 10px 0;
+  line-height: 1.45;
+}
+.setup-step-desc code {
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11.5px;
+}
+.setup-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #d6e4ff;
+  white-space: nowrap;
+}
+.setup-badge.ok {
+  background: rgba(46, 204, 113, 0.18);
+  color: #6ef2a8;
+  border: 1px solid rgba(46, 204, 113, 0.35);
+}
+.setup-badge.warn {
+  background: rgba(255, 193, 7, 0.16);
+  color: #ffd56b;
+  border: 1px solid rgba(255, 193, 7, 0.35);
+}
+.setup-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setup-path-row {
+  margin-top: 8px;
+}
+.setup-path-row label {
+  display: block;
+  font-size: 12px;
+  color: #cbd7ea;
+  margin-bottom: 4px;
+}
+.setup-input-group {
+  display: flex;
+  gap: 8px;
+}
+.setup-input-group .text-input {
+  flex: 1;
+  min-width: 0;
+}
+.setup-log-box {
+  margin-top: 10px;
+  background: rgba(7, 11, 18, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #b7e5ff;
+  max-height: 150px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

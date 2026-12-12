@@ -107,7 +107,10 @@ class FBBuilder(FlatBufWriter):
         struct.pack_into("<i", self.buf, self.cap - tbl_pos, soff)
         return tbl_pos
 
-USUM_ROM_DEFAULT = r"c:\PORTS a PC\Switch2\pokemonletsgo\CopiasJuegos\Pokemon UltraSol\Pokemon UltraSol.3ds"
+USUM_ROM_DEFAULT = os.environ.get("USUM_ROM_PATH") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "CopiasJuegos", "Pokemon UltraSol", "Pokemon UltraSol.3ds",
+)
 USUM_MODELS_GARC_OFF = 0x34FA29C0   # /a/0/9/4 (10,549 entries: index + 1172*9)
 USUM_ICONS_GARC_OFF  = 0xA58E4850   # /a/2/4/4 (2,341 128x128 ETC1A4 icons)
 

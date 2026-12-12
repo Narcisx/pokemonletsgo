@@ -797,6 +797,9 @@ async function handleLaunchGame() {
     const roleLabel = res.role === "host" ? "Host" : res.role === "client" ? `Cliente → ${res.ip}` : "Individual";
     const slotTag = res.slot_name ? ` · ${res.slot_name}` : "";
     showToast(`Iniciando Pokémon: Let's Go (${roleLabel}${slotTag})...`);
+  } else if (res && res.needs_setup) {
+    showToast(res.error || "Configura tu copia del juego antes de jugar", true);
+    openSetupWizardModal();
   } else {
     showToast((res && res.error) || "No se pudo iniciar el juego", true);
   }
@@ -1284,10 +1287,199 @@ async function initApp() {
     setTimeout(() => {
       if (!appState.network.public_ip) refreshNetwork(true);
     }, 1500);
+
+    // Check game setup status for the Home pill
+    refreshSetupWizard(false);
   } catch (e) {
     showToast("Error al inicializar KantoLink", true);
   }
 }
+
+// =========================================================================
+// Game Setup & National Dex Wizard
+// =========================================================================
+let _setupPollTimer = null;
+
+function _isEn() {
+  return (window.KantoI18n && window.KantoI18n.getLang && window.KantoI18n.getLang() === "en");
+}
+
+function updateSetupWizardLanguage() {
+  const en = _isEn();
+  const setTxt = (id, es, enStr) => { const el = document.getElementById(id); if (el) el.textContent = en ? enStr : es; };
+  const setHtml = (id, es, enStr) => { const el = document.getElementById(id); if (el) el.innerHTML = en ? enStr : es; };
+  setTxt("setupWizardTitle", "Configuración de Juegos", "Game Setup & Importer");
+  setTxt("setupStep1Title", "1. Pokémon: Let's Go, Pikachu! / Eevee! (Obligatorio)", "1. Pokémon: Let's Go, Pikachu! / Eevee! (Required)");
+  setHtml(
+    "setupStep1Desc",
+    "Selecciona tu carpeta extraída (con <code>exefs/</code> y <code>romfs/</code>) para copiarla a <code>extracted/</code>, o abre el compilador integrado para generar <code>lasgame.dll</code>.",
+    "Select your extracted folder (with <code>exefs/</code> and <code>romfs/</code>) to copy it into <code>extracted/</code>, or open the built-in recompiler to generate <code>lasgame.dll</code>."
+  );
+  setTxt("btnImportLetsGo", "📁 Importar carpeta extraída (exefs + romfs)", "📁 Import extracted folder (exefs + romfs)");
+  setTxt("btnLaunchRecompSetup", "⚙️ Abrir compilador (lasrecomp.exe)", "⚙️ Open recompiler (lasrecomp.exe)");
+  setTxt("setupStep2Title", "2. Mod National Dex — 809 Pokémon + 48 Megas (Opcional)", "2. National Dex Mod — 809 Pokémon + 48 Megas (Optional)");
+  setHtml(
+    "setupStep2Desc",
+    "Indica las rutas de tus copias legítimas para generar <code>mods/national_dex</code> automáticamente (sin duplicar GB):",
+    "Point to your legally dumped copies to build <code>mods/national_dex</code> automatically (no duplicate GB copied):"
+  );
+  setTxt("lblShieldPath", "Pokémon Escudo (Switch — romfs extraído con DLC 1.3.x):", "Pokémon Shield (Switch — extracted romfs with DLC 1.3.x):");
+  setTxt("lblUsumPath", "Pokémon UltraSol (3DS — archivo .3ds descifrado):", "Pokémon Ultra Sun (3DS — decrypted .3ds ROM file):");
+  setTxt("btnPickShield", "Examinar...", "Browse...");
+  setTxt("btnPickUsum", "Examinar...", "Browse...");
+  setTxt("btnBuildNatDex", "✨ Generar e instalar Mod National Dex", "✨ Build & Install National Dex Mod");
+  setTxt("btnRefreshSetup", "🔄 Actualizar estado", "🔄 Refresh status");
+}
+
+async function refreshSetupWizard(fillInputs = true) {
+  if (!api() || !api().get_setup_status) return;
+  try {
+    const st = await api().get_setup_status();
+    if (!st) return;
+    const en = _isEn();
+
+    // Home status pill
+    const dot = document.getElementById("pillSetupDot");
+    const txt = document.getElementById("pillSetupText");
+    if (dot && txt) {
+      if (st.has_runtime && st.has_game_dll) {
+        dot.className = "pill-dot on";
+        txt.textContent = en ? "Game Ready" : "Juego listo";
+      } else {
+        dot.className = "pill-dot warn";
+        txt.textContent = en ? "Setup Needed" : "Configurar Juego";
+      }
+    }
+
+    // Step 1 badge
+    const b1 = document.getElementById("setupBadgeLetsGo");
+    if (b1) {
+      if (st.has_game_dll && st.has_extracted) {
+        b1.className = "setup-badge ok";
+        b1.textContent = en ? "Ready (lasgame.dll)" : "Listo (lasgame.dll)";
+      } else if (st.has_extracted) {
+        b1.className = "setup-badge warn";
+        b1.textContent = en ? "Needs compile (lasrecomp.exe)" : "Falta compilar (lasrecomp.exe)";
+      } else {
+        b1.className = "setup-badge warn";
+        b1.textContent = en ? "Not installed" : "Sin instalar";
+      }
+    }
+
+    // Step 2 badge
+    const b2 = document.getElementById("setupBadgeNatDex");
+    if (b2) {
+      if (st.natdex_job && st.natdex_job.running) {
+        b2.className = "setup-badge warn";
+        b2.textContent = en ? "Building..." : "Generando...";
+      } else if (st.has_natdex) {
+        b2.className = "setup-badge ok";
+        b2.textContent = en ? "Installed" : "Instalado";
+      } else {
+        b2.className = "setup-badge";
+        b2.textContent = en ? "Optional" : "Opcional";
+      }
+    }
+
+    if (fillInputs) {
+      const shIn = document.getElementById("inputShieldPath");
+      const usIn = document.getElementById("inputUsumPath");
+      if (shIn && !shIn.value && st.shield_path) shIn.value = st.shield_path;
+      if (usIn && !usIn.value && st.usum_path) usIn.value = st.usum_path;
+    }
+
+    // NatDex job log
+    const logBox = document.getElementById("setupNatDexLog");
+    const buildBtn = document.getElementById("btnBuildNatDex");
+    if (st.natdex_job) {
+      if (buildBtn) buildBtn.disabled = !!st.natdex_job.running;
+      if (logBox && st.natdex_job.log && st.natdex_job.log.length > 0) {
+        logBox.style.display = "block";
+        logBox.textContent = st.natdex_job.log.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+      if (st.natdex_job.running && !_setupPollTimer) {
+        _setupPollTimer = setInterval(() => refreshSetupWizard(false), 1200);
+      } else if (!st.natdex_job.running && _setupPollTimer) {
+        clearInterval(_setupPollTimer);
+        _setupPollTimer = null;
+        if (st.natdex_job.done && st.natdex_job.ok) {
+          showToast(en ? "National Dex mod built & enabled!" : "¡Mod National Dex generado y activado!");
+          appState.mods = await api().list_mods();
+          renderMods();
+        } else if (st.natdex_job.done && st.natdex_job.error) {
+          showToast(st.natdex_job.error, true);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+function openSetupWizardModal() {
+  updateSetupWizardLanguage();
+  refreshSetupWizard(true);
+  document.getElementById("setupWizardModal")?.classList.add("open");
+}
+
+function closeSetupWizardModal() {
+  document.getElementById("setupWizardModal")?.classList.remove("open");
+}
+
+function bindSetupWizardEvents() {
+  document.getElementById("pillGameSetup")?.addEventListener("click", openSetupWizardModal);
+  document.getElementById("btnCloseSetupModal")?.addEventListener("click", closeSetupWizardModal);
+  document.getElementById("btnRefreshSetup")?.addEventListener("click", () => refreshSetupWizard(true));
+
+  document.getElementById("btnImportLetsGo")?.addEventListener("click", async () => {
+    const picked = await api()?.pick_setup_folder("Select extracted Let's Go folder (exefs + romfs)");
+    if (!picked || !picked.ok || !picked.path) return;
+    showToast(_isEn() ? "Copying Let's Go files into extracted/..." : "Copiando archivos de Let's Go en extracted/...");
+    const res = await api().import_letsgo_folder(picked.path);
+    if (res && res.ok) {
+      showToast(_isEn() ? "Files imported! Now open lasrecomp.exe to compile lasgame.dll." : "¡Archivos copiados! Ahora abre lasrecomp.exe para compilar lasgame.dll.");
+      refreshSetupWizard(true);
+    } else {
+      showToast((res && res.error) || "Import error", true);
+    }
+  });
+
+  document.getElementById("btnLaunchRecompSetup")?.addEventListener("click", async () => {
+    const res = await api()?.launch_recompiler_setup();
+    if (res && res.ok) {
+      showToast(_isEn() ? "Opened lasrecomp.exe setup window." : "Se abrió el compilador lasrecomp.exe.");
+    } else {
+      showToast((res && res.error) || "Could not launch lasrecomp.exe", true);
+    }
+  });
+
+  document.getElementById("btnPickShield")?.addEventListener("click", async () => {
+    const picked = await api()?.pick_setup_folder("Select extracted Pokémon Shield romfs folder");
+    if (picked && picked.ok && picked.path) {
+      document.getElementById("inputShieldPath").value = picked.path;
+    }
+  });
+
+  document.getElementById("btnPickUsum")?.addEventListener("click", async () => {
+    const picked = await api()?.pick_setup_file("Select decrypted Pokémon Ultra Sun (.3ds)");
+    if (picked && picked.ok && picked.path) {
+      document.getElementById("inputUsumPath").value = picked.path;
+    }
+  });
+
+  document.getElementById("btnBuildNatDex")?.addEventListener("click", async () => {
+    const sh = (document.getElementById("inputShieldPath")?.value || "").trim();
+    const us = (document.getElementById("inputUsumPath")?.value || "").trim();
+    const res = await api()?.start_natdex_build(sh, us);
+    if (res && res.ok) {
+      showToast(_isEn() ? "Building National Dex mod in background..." : "Generando mod National Dex en segundo plano...");
+      refreshSetupWizard(false);
+    } else {
+      showToast((res && res.error) || "Could not start National Dex builder", true);
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", bindSetupWizardEvents);
 
 window.addEventListener("pywebviewready", initApp);
 // Fallback in case pywebviewready fired before listener registration

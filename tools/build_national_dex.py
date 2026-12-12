@@ -21,9 +21,17 @@ import usum_to_lgpe as u
 
 ROOT = os.path.abspath(".")
 LGPE = os.path.join(ROOT, "extracted", "romfs")
-SHIELD = os.path.join(ROOT, "CopiasJuegos", "Shield_Extracted")
+SHIELD = os.environ.get("SHIELD_EXTRACTED_DIR") or os.path.join(ROOT, "CopiasJuegos", "Shield_Extracted")
 OUT_ROMFS = os.path.join(ROOT, "mods", "national_dex", "romfs")
 MANIFEST_PATH = os.path.join(ROOT, "tools", "natdex_manifest.json")
+
+
+def _resolve_shield_path(rel_path: str) -> str:
+    norm = rel_path.replace("\\", "/")
+    prefix = "CopiasJuegos/Shield_Extracted/"
+    if norm.startswith(prefix):
+        return os.path.join(SHIELD, norm[len(prefix):].replace("/", os.sep))
+    return os.path.join(ROOT, rel_path)
 
 FORM_NORMAL_HASH = 0x7FEB4ADDBAEAA912
 FORM_MEGA_HASH   = 0x7433B091CE1937B3
@@ -51,7 +59,7 @@ def _convert_one_shield_model(entry: dict, force: bool):
     if not force and os.path.exists(out_gfpak) and os.path.getsize(out_gfpak) > 1024:
         return (prefix, "cached", None)
 
-    sh_path = os.path.join(ROOT, entry["shield_model"])
+    sh_path = _resolve_shield_path(entry["shield_model"])
     sh_fh, sh_folders, sh_entries = bpl.read_gfpak_raw(sh_path)
     anm_dir = f"bin/pokemon/{prefix}/anm/"
     mdl_dir = f"bin/pokemon/{prefix}/mdl/"
@@ -752,7 +760,7 @@ def build_icons(manifest: dict):
             if nm in existing_names:
                 continue
             if me["icon_source"] == "shield":
-                swiz = bpl.convert_shield_icon_to_lgpe_swizzled(os.path.join(ROOT, me["shield_icon"]))
+                swiz = bpl.convert_shield_icon_to_lgpe_swizzled(_resolve_shield_path(me["shield_icon"]))
                 sh_cnt += 1
             else:
                 res = pg.get_icon_rgba(me["usum_icon_idx"])

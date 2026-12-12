@@ -244,6 +244,11 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
                 <span id="pillModsText">Mods: 0 activos</span>
               </div>
+
+              <div class="status-pill clickable" id="pillGameSetup" title="Instalar / Importar juegos (Let's Go + National Dex)">
+                <span class="pill-dot" id="pillSetupDot"></span>
+                <span id="pillSetupText">Configurar Juegos</span>
+              </div>
             </div>
           </div>
 
@@ -1099,6 +1104,65 @@
           <span class="lang-card-name">English</span>
           <span class="lang-card-sub">US / International</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Setup & National Dex Wizard Modal -->
+  <div class="modal-backdrop" id="setupWizardModal">
+    <div class="modal-box setup-wizard-box">
+      <div class="setup-wizard-head">
+        <div>
+          <div class="lang-picker-badge" style="margin-bottom:6px;">📦 KantoLink Setup</div>
+          <div class="modal-title" id="setupWizardTitle" style="font-size:19px;">Configuración de Juegos / Game Setup</div>
+        </div>
+        <button class="btn" id="btnCloseSetupModal" style="padding:6px 12px;">✕</button>
+      </div>
+
+      <div class="setup-step-card">
+        <div class="setup-step-head">
+          <strong id="setupStep1Title">1. Pokémon: Let's Go, Pikachu! / Eevee! (Obligatorio)</strong>
+          <span class="setup-badge" id="setupBadgeLetsGo">Comprobando...</span>
+        </div>
+        <p class="setup-step-desc" id="setupStep1Desc">
+          Selecciona tu carpeta extraída (con <code>exefs/</code> y <code>romfs/</code>) para copiarla a <code>extracted/</code>, o abre el compilador integrado para generar <code>lasgame.dll</code>.
+        </p>
+        <div class="setup-actions-row">
+          <button class="btn btn-primary" id="btnImportLetsGo">📁 Importar carpeta extraída (exefs + romfs)</button>
+          <button class="btn" id="btnLaunchRecompSetup">⚙️ Abrir compilador (lasrecomp.exe)</button>
+        </div>
+      </div>
+
+      <div class="setup-step-card">
+        <div class="setup-step-head">
+          <strong id="setupStep2Title">2. Mod National Dex — 809 Pokémon + 48 Megas (Opcional)</strong>
+          <span class="setup-badge" id="setupBadgeNatDex">Opcional</span>
+        </div>
+        <p class="setup-step-desc" id="setupStep2Desc">
+          Indica las rutas de tus copias legítimas para generar <code>mods/national_dex</code> automáticamente (sin duplicar GB):
+        </p>
+
+        <div class="setup-path-row">
+          <label id="lblShieldPath">Pokémon Escudo (Switch — romfs extraído con DLC 1.3.x):</label>
+          <div class="setup-input-group">
+            <input type="text" id="inputShieldPath" class="text-input" placeholder="Carpeta romfs extraída de Pokémon Escudo" />
+            <button class="btn" id="btnPickShield">Examinar...</button>
+          </div>
+        </div>
+
+        <div class="setup-path-row">
+          <label id="lblUsumPath">Pokémon UltraSol (3DS — archivo .3ds descifrado):</label>
+          <div class="setup-input-group">
+            <input type="text" id="inputUsumPath" class="text-input" placeholder="Archivo Pokemon UltraSol.3ds" />
+            <button class="btn" id="btnPickUsum">Examinar...</button>
+          </div>
+        </div>
+
+        <div class="setup-actions-row" style="margin-top:10px;">
+          <button class="btn btn-primary" id="btnBuildNatDex">✨ Generar e instalar Mod National Dex</button>
+          <button class="btn" id="btnRefreshSetup">🔄 Actualizar estado</button>
+        </div>
+        <pre class="setup-log-box" id="setupNatDexLog" style="display:none;"></pre>
       </div>
     </div>
   </div>
