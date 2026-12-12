@@ -1556,20 +1556,37 @@ static void on_battle_start(Cpu *c, uint64_t addr) {
     pthread_mutex_lock(&g_btl_lock);
     memcpy(g_orig_desc, orig_desc, BTL_DESC_SIZE);
     g_orig_desc_valid = true;
-    g_battle_rng_seed = pkt.rng_seed;
     g_battle_wait_start_ns = plat_now_ns();
     g_in_coop_battle = true;
     g_coop_rule = 0;
     g_coop_multi = 0;
-    g_coop_solo_split = solo_split;
     g_coop_party_merged = false;
     g_launched_via_field_update = false;
     g_local_party = pkt.party;
     g_local_party_ready = (pkt.party.count > 0);
-    g_remote_party_ready = false;
     g_last_btl_state = ~0u;
     g_need_fadein_ev = 0;
     reset_turn_sync_locked();
+    if (g_remote_battle_pending) {
+        // Peer's PKT_BATTLE_START arrived on the network thread while we were serializing our party!
+        // Keep g_remote_party & g_remote_party_ready=true, clear g_remote_battle_pending,
+        // and let Host ALWAYS win the rng_seed & solo_split tie-break.
+        g_remote_battle_pending = false;
+        if (net_is_host()) {
+            g_battle_rng_seed = pkt.rng_seed;
+            g_coop_solo_split = solo_split;
+        } else {
+            pkt.rng_seed = g_battle_rng_seed;
+            if (g_coop_solo_split) pkt.party.reserved |= NET_BTL_FLAG_SOLO_SPLIT;
+            else pkt.party.reserved &= ~NET_BTL_FLAG_SOLO_SPLIT;
+        }
+        LOG("[net/btl] Mid-serialize simultaneous PKT_BATTLE_START resolved (%s using Host seed=0x%016llx, peer_party=%u)\n",
+            net_is_host() ? "Host" : "Client", (unsigned long long)g_battle_rng_seed, g_remote_party.count);
+    } else {
+        g_battle_rng_seed = pkt.rng_seed;
+        g_coop_solo_split = solo_split;
+        g_remote_party_ready = false;
+    }
     pthread_mutex_unlock(&g_btl_lock);
 
     if (net_send_reliable(PKT_BATTLE_START, &pkt, sizeof(pkt)) == 0) {
