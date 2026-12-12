@@ -1666,8 +1666,14 @@ class KantoLinkAPI:
         if not script.is_file():
             return {"ok": False, "error": f"Missing {script}"}
 
-        py_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
-        py_cmd = str(py_exe) if py_exe.is_file() else (shutil.which("python") or "python")
+        if getattr(sys, "frozen", False):
+            cmd = [sys.executable, "--run-natdex-builder"]
+            label = "KantoLink built-in Python"
+        else:
+            py_exe = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+            py_cmd = str(py_exe) if py_exe.is_file() else sys.executable
+            cmd = [py_cmd, str(script), "--force", "--workers", "8"]
+            label = py_cmd
 
         self._state["setup_shield_path"] = str(sh)
         self._state["setup_usum_path"] = str(us)
@@ -1679,7 +1685,7 @@ class KantoLinkAPI:
                 "done": False,
                 "ok": False,
                 "error": "",
-                "log": [f"[Setup] Building National Dex mod with {py_cmd}..."],
+                "log": [f"[Setup] Building National Dex mod with {label}..."],
             }
 
         def _worker() -> None:
@@ -1689,7 +1695,7 @@ class KantoLinkAPI:
             env["PYTHONUNBUFFERED"] = "1"
             try:
                 proc = subprocess.Popen(
-                    [py_cmd, str(script), "--force", "--workers", "8"],
+                    cmd,
                     cwd=str(BASE_DIR),
                     env=env,
                     stdout=subprocess.PIPE,
@@ -1824,4 +1830,14 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    if "--run-natdex-builder" in sys.argv:
+        import runpy
+        os.chdir(str(BASE_DIR))
+        tools_dir = str(BASE_DIR / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        script_path = str(BASE_DIR / "tools" / "build_national_dex.py")
+        sys.argv = [script_path, "--force", "--workers", "1"]
+        runpy.run_path(script_path, run_name="__main__")
+        sys.exit(0)
     main()

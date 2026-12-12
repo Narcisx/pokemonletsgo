@@ -310,19 +310,30 @@ def build_all_models(manifest: dict, force: bool, workers: int):
     done = 0
     total = len(tasks)
 
-    with concurrent.futures.ProcessPoolExecutor(
-        max_workers=workers,
-        initializer=_init_model_worker,
-        initargs=(shield_anmcfg, mega_donor, wild_donor),
-    ) as ex:
-        for prefix, kind, info in ex.map(_convert_model_dispatch, tasks, chunksize=4):
+    if workers <= 1:
+        _init_model_worker(shield_anmcfg, mega_donor, wild_donor)
+        for prefix, kind, info in (_convert_model_dispatch(t) for t in tasks):
             counts[kind] = counts.get(kind, 0) + 1
             if kind == "ERROR":
                 errors.append((prefix, info))
-                print(f"  [ERROR] {prefix}: {info.splitlines()[0]}")
+                print(f"  [ERROR] {prefix}: {info.splitlines()[0]}", flush=True)
             done += 1
-            if done % 100 == 0 or done == total:
-                print(f"  Progress: {done}/{total} ({counts}) [{time.time() - t0:.1f}s]")
+            if done % 25 == 0 or done == total:
+                print(f"  Progress: {done}/{total} ({counts}) [{time.time() - t0:.1f}s]", flush=True)
+    else:
+        with concurrent.futures.ProcessPoolExecutor(
+            max_workers=workers,
+            initializer=_init_model_worker,
+            initargs=(shield_anmcfg, mega_donor, wild_donor),
+        ) as ex:
+            for prefix, kind, info in ex.map(_convert_model_dispatch, tasks, chunksize=4):
+                counts[kind] = counts.get(kind, 0) + 1
+                if kind == "ERROR":
+                    errors.append((prefix, info))
+                    print(f"  [ERROR] {prefix}: {info.splitlines()[0]}", flush=True)
+                done += 1
+                if done % 100 == 0 or done == total:
+                    print(f"  Progress: {done}/{total} ({counts}) [{time.time() - t0:.1f}s]", flush=True)
 
     if errors:
         print(f"[FATAL] {len(errors)} model conversions failed! First error:\n{errors[0][0]}:\n{errors[0][1]}")
@@ -934,10 +945,16 @@ def build_audio(manifest: dict, force: bool, workers: int):
         tasks.append((me["usum_cwar_idx"], sid, wem_path, force))
 
     built_n = cached_n = 0
-    with concurrent.futures.ProcessPoolExecutor(max_workers=workers, initializer=_init_cry_worker) as ex:
-        for sid, sz, st in ex.map(_build_one_wem, tasks, chunksize=16):
+    if workers <= 1:
+        _init_cry_worker()
+        for sid, sz, st in (_build_one_wem(t) for t in tasks):
             if st == "built": built_n += 1
             else: cached_n += 1
+    else:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=workers, initializer=_init_cry_worker) as ex:
+            for sid, sz, st in ex.map(_build_one_wem, tasks, chunksize=16):
+                if st == "built": built_n += 1
+                else: cached_n += 1
 
     # 7c. Patch PokemonVoice_Common.bnk with all 689 cry events (strict Wwise bottom-up HIRC order!)
     bnk_src = os.path.join(LGPE, "bin", "sound", "NX64", "wwise", "bank", "PokemonVoice_Common.bnk")
