@@ -27,9 +27,14 @@ import webview
 
 import randomizer
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-LAUNCHER_DIR = Path(__file__).resolve().parent
-UI_DIR = LAUNCHER_DIR / "ui"
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+    LAUNCHER_DIR = BASE_DIR / "launcher" if (BASE_DIR / "launcher").is_dir() else BASE_DIR
+    UI_DIR = Path(getattr(sys, "_MEIPASS", str(LAUNCHER_DIR))) / "ui"
+else:
+    BASE_DIR = Path(__file__).resolve().parent.parent
+    LAUNCHER_DIR = Path(__file__).resolve().parent
+    UI_DIR = LAUNCHER_DIR / "ui"
 STATE_FILE = LAUNCHER_DIR / "launcher_state.json"
 SETTINGS_FILE = BASE_DIR / "larecomp.ini"
 COOP_FILE = BASE_DIR / "coop.ini"

@@ -63,11 +63,28 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE hPrev, LPWSTR lpCmdLine, int nCmd
     if (!ok) {
         MessageBoxW(
             NULL,
-            L"No se pudo iniciar KantoLink.\nAsegurate de que exista .venv\\Scripts\\pythonw.exe.",
+            L"Could not start KantoLink.\n\nMake sure Python 3.10+ is installed (or .venv\\Scripts\\pythonw.exe exists) and run:\n  pip install pywebview",
             L"KantoLink",
             MB_ICONERROR
         );
         return 1;
+    }
+
+    // If pythonw exits immediately with a non-zero code (e.g., missing pywebview), inform the user.
+    if (WaitForSingleObject(pi.hProcess, 1500) == WAIT_OBJECT_0) {
+        DWORD exit_code = 0;
+        GetExitCodeProcess(pi.hProcess, &exit_code);
+        if (exit_code != 0) {
+            MessageBoxW(
+                NULL,
+                L"KantoLink closed immediately on startup.\n\nMake sure 'pywebview' is installed for your Python:\n  pip install pywebview\n\n(Or run 'python launcher\\app.py' in PowerShell to see the exact error.)",
+                L"KantoLink",
+                MB_ICONERROR
+            );
+            CloseHandle(pi.hProcess);
+            CloseHandle(pi.hThread);
+            return 1;
+        }
     }
 
     CloseHandle(pi.hProcess);
