@@ -1708,7 +1708,11 @@ uint64_t net_overworld_field_sys(void) {
 bool net_overworld_is_p1_free(void) {
     uint64_t now = plat_now_ns();
     pthread_mutex_lock(&g_ow_lock);
-    bool free_now = (g_p1_free_frame_ns != 0) && (now - g_p1_free_frame_ns < OW_P1_FREE_WINDOW_NS);
+    // Require MOVE_FN to have run within the last 50ms (current/previous frame, not 250ms stale)
+    // AND not inside a synced overworld event/cutscene!
+    bool free_now = (!g_in_synced_event) &&
+                    (g_p1_free_frame_ns != 0) &&
+                    (now - g_p1_free_frame_ns < 50000000ull);
     pthread_mutex_unlock(&g_ow_lock);
     return free_now;
 }

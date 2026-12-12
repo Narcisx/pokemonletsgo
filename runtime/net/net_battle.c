@@ -14,11 +14,34 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <stdarg.h>
 #include "../hle.h"
 #include "../rt.h"
 #include "net_battle.h"
 #include "net_core.h"
 #include "net_overworld.h"
+
+static FILE *g_btl_log_fp;
+static pthread_mutex_t g_btl_log_lock = PTHREAD_MUTEX_INITIALIZER;
+static void btl_logf(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    pthread_mutex_lock(&g_btl_log_lock);
+    if (!g_btl_log_fp && net_is_enabled()) {
+        g_btl_log_fp = fopen(net_is_host() ? "coop_battle_host.log" : "coop_battle_client.log", "w");
+    }
+    if (g_btl_log_fp) {
+        va_start(ap, fmt);
+        vfprintf(g_btl_log_fp, fmt, ap);
+        va_end(ap);
+        fflush(g_btl_log_fp);
+    }
+    pthread_mutex_unlock(&g_btl_log_lock);
+}
+#undef LOG
+#define LOG(...) btl_logf(__VA_ARGS__)
 
 void rt_register_fnhook(uint64_t addr, int (*fn)(Cpu *c, uint64_t addr));
 void rt_register_fnhook_observer(uint64_t addr, void (*obs)(Cpu *c, uint64_t addr));
@@ -2393,10 +2416,9 @@ void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
     }
 
     // 2. Priority A: Launch pending Co-op Trainer Battle from peer
-    // Only inject via FIELD_UPDATE when P1 is in free controllable overworld!
-    // If P1 is currently inside a cutscene/dialogue (e.g. Oak's Lab Rival intro), DO NOT push a second
-    // BattleEvent on top of the active AMX script — let the cutscene finish and hit on_battle_start()
-    // (which cleanly upgrades it via peer_had_pending) or wait until P1 returns to free overworld.
+    // Only inject via FIELD_UPDATE when P1 is truly in free controllable overworld (not in a cutscene)
+    // AND after a 400ms grace window so if both players are in the same cutscene ("vamos a la vez"),
+    // the local cutscene reaches on_battle_start() naturally and upgrades cleanly via peer_had_pending!
     bool p1_free = net_overworld_is_p1_free();
     bool launch_coop = false;
     uint64_t seed = 0;
@@ -2404,10 +2426,12 @@ void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
     uint64_t now_ns = plat_now_ns();
     pthread_mutex_lock(&g_btl_lock);
     if (g_remote_battle_pending && !g_in_pvp_battle) {
-        if (g_remote_battle_rx_ns != 0 && (now_ns - g_remote_battle_rx_ns) > 55000000000ull) {
+        uint64_t age_ns = (g_remote_battle_rx_ns != 0 && now_ns >= g_remote_battle_rx_ns)
+            ? (now_ns - g_remote_battle_rx_ns) : 0ull;
+        if (age_ns > 55000000000ull) {
             g_remote_battle_pending = false;
             LOG("[net/btl] Expired stale pending remote trainer battle after 55s\n");
-        } else if (p1_free) {
+        } else if (p1_free && age_ns >= 400000000ull) {
             g_remote_battle_pending = false;
             memcpy(desc_copy, g_remote_desc, BTL_DESC_SIZE);
             seed = g_battle_rng_seed;
