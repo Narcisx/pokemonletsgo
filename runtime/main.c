@@ -10,6 +10,7 @@
 #include "gamesetup.h"
 #include "mods.h"
 #include "paths.h"
+#include "romfs_build.h"
 #include "settings.h"
 #include "hle.h"
 #include "kernel.h"
@@ -197,8 +198,22 @@ static void boot(const char *root) {
     kernel_run_main(t, t->handle, 0, init_fn, fini_fn);  // nn::init::Start(thread_handle, args_region, init, fini)
 }
 
+static int g_build_base_pct = 0;
+static int g_build_span_pct = 100;
+
+static void build_only_romfs_progress(uint64_t done, uint64_t total) {
+    static int last_pct = -1;
+    int pct = total ? (int)((done * 15) / total) : 0;
+    if (pct > 15) pct = 15;
+    if (pct != last_pct) {
+        last_pct = pct;
+        fprintf(stdout, "KL_BUILD_PROGRESS %d Packing romfs.bin...\n", pct);
+        fflush(stdout);
+    }
+}
+
 static void build_only_progress(double frac, const char *step) {
-    int pct = (int)(frac * 100.0 + 0.5);
+    int pct = g_build_base_pct + (int)(frac * (double)g_build_span_pct + 0.5);
     if (pct < 0) pct = 0;
     if (pct > 100) pct = 100;
     fprintf(stdout, "KL_BUILD_PROGRESS %d %s\n", pct, step ? step : "");
@@ -215,22 +230,44 @@ int main(int argc, char **argv) {
     const char *root = "extracted";  // (in the data root)
     bool skip_launcher = getenv("LARECOMP_NO_LAUNCHER") || getenv("LARECOMP_INPUT");  // tests boot straight in
     bool build_only = false;
+    bool pack_romfs_only = false;
     static char arg_root[1024];
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--play")) skip_launcher = true;
         else if (!strcmp(argv[i], "--build-only")) build_only = true;
+        else if (!strcmp(argv[i], "--pack-romfs-only")) pack_romfs_only = true;
         else if (argv[i][0] != '-' && !realpath(argv[i], arg_root)) root = argv[i];  // (relative to where we started)
         else if (argv[i][0] != '-') root = arg_root;
     }
     rt_paths_init();  // the data root becomes the working directory (runtime/paths.h)
-    if (build_only) {
+    if (build_only || pack_romfs_only) {
+        char why[256] = "";
+        char romfs_bin[1100], romfs_dir[1100];
+        snprintf(romfs_bin, sizeof romfs_bin, "%s/romfs.bin", root);
+        snprintf(romfs_dir, sizeof romfs_dir, "%s/romfs", root);
+        if (!romfs_image_ok(romfs_bin, why, sizeof why)) {
+            fprintf(stdout, "KL_BUILD_PROGRESS 0 Packing romfs.bin...\n");
+            fflush(stdout);
+            if (!romfs_build(romfs_dir, romfs_bin, build_only_romfs_progress, why, sizeof why)) {
+                fprintf(stdout, "KL_BUILD_ERROR Failed to pack romfs.bin: %s\n", why[0] ? why : "unknown error");
+                fflush(stdout);
+                return 1;
+            }
+            g_build_base_pct = 15;
+            g_build_span_pct = 85;
+        }
+        if (pack_romfs_only) {
+            fprintf(stdout, "KL_BUILD_PROGRESS 100 Done\n");
+            fflush(stdout);
+            return 0;
+        }
         int cores = SDL_GetNumLogicalCPUCores();
         int ram_gb = SDL_GetSystemRAM() / 1024;
         int jobs = cores < ram_gb - 2 ? cores : (ram_gb - 2 > 1 ? ram_gb - 2 : 1);
         if (jobs < 1) jobs = 1;
         GameBuildOpts opts = { build_only_progress, jobs };
-        char why[256] = "";
-        fprintf(stdout, "KL_BUILD_PROGRESS 0 Reading game executable...\n");
+        why[0] = '\0';
+        fprintf(stdout, "KL_BUILD_PROGRESS %d Reading game executable...\n", g_build_base_pct);
         fflush(stdout);
         if (!gamebuild_run(root, &opts, why, sizeof why)) {
             fprintf(stdout, "KL_BUILD_ERROR %s\n", why[0] ? why : "Build failed");

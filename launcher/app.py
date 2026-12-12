@@ -1365,11 +1365,16 @@ class KantoLinkAPI:
                 "error": f"No se encontró el ejecutable del juego en {GAME_EXE}.",
             }
         has_game_dll = (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists()
-        if not EXTRACTED_DIR.exists() or not has_game_dll:
+        has_romfs_bin = (EXTRACTED_DIR / "romfs.bin").is_file()
+        if not EXTRACTED_DIR.exists() or not has_game_dll or not has_romfs_bin:
+            if has_game_dll and not has_romfs_bin:
+                msg = "Falta empaquetar extracted/romfs.bin (~1 min). Abre Configurar Juegos y pulsa «Solo recompilar» para generarlo sin volver a compilar lasgame.dll."
+            else:
+                msg = f"Falta configurar tu copia extraída de Pokémon: Let's Go! ({EXTRACTED_DIR})."
             return {
                 "ok": False,
                 "needs_setup": True,
-                "error": f"Falta configurar tu copia extraída de Pokémon: Let's Go! ({EXTRACTED_DIR}).",
+                "error": msg,
             }
 
         target_slot_id = slot_id or str(self._state.get("active_slot_id") or "slot_1")
@@ -1442,10 +1447,13 @@ class KantoLinkAPI:
                 "log": list(self._natdex_job["log"][-30:]),
             }
             imp_copy = dict(self._import_job)
+        has_dll = (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists()
+        has_romfs_bin = (EXTRACTED_DIR / "romfs.bin").is_file()
         return {
             "has_runtime": GAME_EXE.exists(),
             "has_extracted": (EXTRACTED_DIR / "exefs" / "main").exists(),
-            "has_game_dll": (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists(),
+            "has_game_dll": has_dll and has_romfs_bin,
+            "has_romfs_bin": has_romfs_bin,
             "has_natdex": (MODS_DIR / "national_dex" / "romfs").is_dir(),
             "shield_path": shield_path,
             "usum_path": usum_path,
@@ -1485,13 +1493,15 @@ class KantoLinkAPI:
         except Exception as e:
             return {"ok": False, "path": "", "error": str(e)}
 
-    def _run_headless_compile(self, base_pct: int, span_pct: int) -> None:
+    def _run_headless_compile(self, base_pct: int, span_pct: int, pack_only: bool = False) -> None:
         if not GAME_EXE.exists():
             with self._lock:
                 self._import_job.update({"running": False, "done": True, "ok": False, "error": f"Missing {GAME_EXE}", "stage": "error"})
             return
+        flag = "--pack-romfs-only" if pack_only else "--build-only"
+        start_detail = "Packing romfs.bin..." if pack_only else "Starting compiler..."
         with self._lock:
-            self._import_job.update({"stage": "compiling", "detail": "Starting compiler...", "pct": base_pct})
+            self._import_job.update({"stage": "compiling", "detail": start_detail, "pct": base_pct})
         env = os.environ.copy()
         extra_bins = [r"C:\msys64\ucrt64\bin", r"C:\msys64\usr\bin", str(BASE_DIR / "build")]
         existing_bins = [b for b in extra_bins if os.path.isdir(b)]
@@ -1500,7 +1510,7 @@ class KantoLinkAPI:
         err_msg = ""
         try:
             proc = subprocess.Popen(
-                [str(GAME_EXE), "extracted", "--build-only"],
+                [str(GAME_EXE), "extracted", flag],
                 cwd=str(BASE_DIR),
                 env=env,
                 stdout=subprocess.PIPE,
@@ -1624,12 +1634,15 @@ class KantoLinkAPI:
         return {"ok": True, "started": True}
 
     def launch_recompiler_setup(self) -> dict[str, Any]:
-        """Recompiles extracted/lasgame.dll headlessly inside KantoLink (no second window)."""
+        """Recompiles extracted/lasgame.dll (and/or packs romfs.bin) headlessly inside KantoLink."""
         with self._lock:
             if self._import_job["running"]:
                 return {"ok": False, "error": "Setup is already in progress."}
         if not (EXTRACTED_DIR / "exefs" / "main").exists():
             return {"ok": False, "error": "First select your extracted Let's Go folder (exefs + romfs)."}
+        has_dll = (EXTRACTED_DIR / "lasgame.dll").exists() or (BASE_DIR / "build" / "lasgame.dll").exists()
+        has_romfs_bin = (EXTRACTED_DIR / "romfs.bin").is_file()
+        pack_only = has_dll and (not has_romfs_bin) and (EXTRACTED_DIR / "romfs").is_dir()
         with self._lock:
             self._import_job = {
                 "running": True,
@@ -1640,9 +1653,9 @@ class KantoLinkAPI:
                 "total_mb": 0.0,
                 "pct": 0,
                 "stage": "compiling",
-                "detail": "Starting compiler...",
+                "detail": "Packing romfs.bin..." if pack_only else "Starting compiler...",
             }
-        threading.Thread(target=self._run_headless_compile, args=(0, 100), daemon=True).start()
+        threading.Thread(target=self._run_headless_compile, args=(0, 100, pack_only), daemon=True).start()
         return {"ok": True, "started": True}
 
     def start_natdex_build(self, shield_dir: str, usum_rom: str) -> dict[str, Any]:
