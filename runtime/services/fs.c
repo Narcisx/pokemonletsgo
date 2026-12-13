@@ -7,6 +7,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "../hle.h"
 #include "../mods.h"
@@ -727,7 +730,11 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
     case 4: if (rm_rf(p, false)) resp->result = errno_result(); break;
     case 5: case 6:
         host_path(fs, in_path(req, 1), p2, sizeof p2);
+#ifdef _WIN32
+        if (!MoveFileExA(p, p2, MOVEFILE_REPLACE_EXISTING)) resp->result = FS_PATH_NOT_FOUND;
+#else
         if (rename(p, p2)) resp->result = errno_result();
+#endif
         break;
     case 7: {  // GetEntryType
         struct stat sb;

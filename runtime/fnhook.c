@@ -89,6 +89,8 @@ static const uint64_t k_pikachu_100[][2] = {
     {0x700034aa00, 0x700034a9a0},  // (mouse_ui.c: UIKitSelectable::SetFocus — focus clicked/hovered UI widget)
     {0x7000357150, 0x70003570f0},  // (mouse_ui.c: UIKit::ScrollList::OnChildDecided — sync ScrollList cursor & guard NULL cell)
     {0x7000355e40, 0x7000355de0},  // (mouse_ui.c: UIKit::ScrollList::SetCursor — sync ScrollList cursor on hover/click)
+    {0x70001c41e0, 0x70001c41b0},  // (net_battle.c: FlagWork::SetFlag — sync defeated trainer flags across co-op peers)
+    {0x70002768e0, 0x70002768b0},  // (net_battle.c: FieldTrainerObject::IsPlayerInSight — discover map trainer defeated flag hashes)
 };
 // Let's Go Eevee 1.0.2 (the update: the code moved by up to -0x130; the data, globals and GOT slots are where they
 // were). The four not unique by addrmap (two destructors, the factory, the frame constructor) by their neighbours' offset,

@@ -259,12 +259,19 @@ void rt_fatal_trace(void) {
     fprintf(stderr, "host backtrace (guest functions are f_<addr>):\n");
     plat_print_backtrace();
     Cpu *c = kernel_current_cpu();
+    FILE *cf = fopen("coop_crash.log", "a");
     if (c) {
         fprintf(stderr, "guest: sp=%llx lr=%llx\n", c->sp, c->x[30]);
-        for (int i = 0; i < 31; i += 4)
+        if (cf) fprintf(cf, "guest: sp=%llx lr=%llx\n", (unsigned long long)c->sp, (unsigned long long)c->x[30]);
+        for (int i = 0; i < 31; i += 4) {
             fprintf(stderr, "  x%-2d %016llx  x%-2d %016llx  x%-2d %016llx  x%-2d %016llx\n", i, c->x[i], i + 1,
                     c->x[i + 1], i + 2, c->x[i + 2], i + 3, c->x[i + 3]);
+            if (cf) fprintf(cf, "  x%-2d %016llx  x%-2d %016llx  x%-2d %016llx  x%-2d %016llx\n", i,
+                            (unsigned long long)c->x[i], i + 1, (unsigned long long)c->x[i + 1], i + 2,
+                            (unsigned long long)c->x[i + 2], i + 3, (unsigned long long)c->x[i + 3]);
+        }
     }
+    if (cf) { fflush(cf); fclose(cf); }
     plat_fatal_notice();
     // our crash handler also catches SIGABRT: without this abort() re-entered it forever (a 5 GB log)
     signal(SIGABRT, SIG_DFL);
@@ -327,6 +334,14 @@ void rt_fault_report(const char *what, uint64_t fa, uint64_t pc, uint64_t lr) {
     fprintf(stderr, "\n*** %s accessing %#llx\n    host pc %llx (%s+%llx)\n    host lr %llx (%s)\n", what,
             (unsigned long long)fa, (unsigned long long)pc, ps ? ps : "?", (unsigned long long)po,
             (unsigned long long)lr, ls ? ls : "?");
+    FILE *cf = fopen("coop_crash.log", "w");
+    if (cf) {
+        fprintf(cf, "*** %s accessing %#llx\n    host pc %llx (%s+%llx)\n    host lr %llx (%s)\n", what,
+                (unsigned long long)fa, (unsigned long long)pc, ps ? ps : "?", (unsigned long long)po,
+                (unsigned long long)lr, ls ? ls : "?");
+        fflush(cf);
+        fclose(cf);
+    }
     rt_fatal_trace();
 }
 

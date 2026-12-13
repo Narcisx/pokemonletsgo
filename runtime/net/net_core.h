@@ -42,7 +42,8 @@ typedef enum NetPktType {
     PKT_WILD_CLAIM     = 24,
     PKT_WILD_SYNC_REQ  = 25,
     PKT_SEED_CHECK     = 26,
-    PKT_DRESSUP        = 27
+    PKT_DRESSUP        = 27,
+    PKT_TRAINER_FLAG   = 28
 } NetPktType;
 
 typedef struct NetPktHeader {

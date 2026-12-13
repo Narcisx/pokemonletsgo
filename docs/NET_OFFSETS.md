@@ -408,3 +408,15 @@ Verificados en `main_037.c`, `main_042.c`, `main_046.c`, `main_068.c`, `main_069
 | `EncountPokemon::ctor` + `PushPending` | `0x7000233600` / `0x7000229940` | `main_042.c:13819`, `main_069.c:5371` | Construcción exacta de `EncountPokemon` a partir de la plantilla FlatBuffer de zona (`field_mgr + 0xD8 -> +0x170`, vector `+0xE`, `species_hash` vía `f_7000245690`, forma vía `f_70000a87a0` + `f_70000d4af0`). |
 | `EncountPokemon` AI helpers | `0x7000237e20`, `0x70002383c0`, `0x70002388e0` | `main_046.c:1376, 1762, 2133` | IA de alerta, aproximación/huida y deambulación aleatoria. Suprimidos en el Cliente para los Pokémon replicados desde el Host, cuya posición/rotación se interpola desde el flujo UDP a 20 Hz (`WILD_UDP_MAGIC`). |
 | `WILD_BUILDER` (`f_70003058c0`) | `0x70003058c0` (Eevee `0x70003058f0`) | `main_070.c:5553` | Disparado al tocar P1 un Pokémon salvaje (`*(EncountPokemon **)x1`). Observado en ambos lados para enviar `PKT_WILD_DESPAWN` (Host->Cliente) o `PKT_WILD_CLAIM` (Cliente->Host) y eliminar inmediatamente ese Pokémon del mundo del otro jugador. |
+
+## 13. Sincronización de Entrenadores Derrotados (`FlagWork` — Pikachu 1.0.0)
+
+Verificado en `generated/main/main_068.c` (`f_70002fa830`, loop de línea de visión de entrenadores) y `generated/main/main_029.c` / `main_070.c`:
+
+| Símbolo / Offset | Dirección / Valor | Evidencia | Uso en Co-op |
+|---|---|---|---|
+| `FieldTrainerObject::IsPlayerInSight` | `0x70002768b0` (Eevee `0x70002768e0`) | `main_068.c:9915` | Llamada cada frame para cada `FieldTrainerObject` del mapa con `x0 = actor`. Permite descubrir el `flag_hash` de todos los entrenadores del mapa sin tocar otros actores. |
+| `FieldTrainerObject + 0xD48` (`+0x50 + 0xCF8`) | `uint64_t flag_hash` | `main_068.c:9917` | Hash FNV-1a de 64 bits en `FlagWork` que marca si el entrenador ya fue derrotado (`0xcbf29ce484222645` = vacío). |
+| `SaveContainer + 0x80` (`OFF_SAVE_FLAGWORK`) | `FlagWork *` | `main_029.c:10221`, `main_070.c:20095` | Puntero `FlagWork` dentro de `save_container = *(field_mgr + 0x58)`. |
+| `FlagWork::GetFlag` | `0x70001c3f80` | `main_068.c:9925` | Devuelve `1` si el entrenador ya fue derrotado (evita que vuelva a retar). |
+| `FlagWork::SetFlag` | `0x70001c41b0` (Eevee `0x70001c41e0`) | `main_032.c:7705`, `main_029.c:10234` | Observado en `net_battle.c`: si `hash` pertenece a un `FieldTrainerObject` del mapa, envía `PKT_TRAINER_FLAG` (`28`) al compañero, que lo aplica en `FIELD_UPDATE`. |

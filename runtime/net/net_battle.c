@@ -71,6 +71,8 @@ uint64_t rt_addr(uint64_t eevee);
 #define BTL_CLIENT_SEND   0x7000a566c0ull  // Pikachu 1.0.0: 0x7000a566d0 (BTL_CLIENT::SendReply)
 #define BTL_AI_ACT_SELECT 0x7000a577f0ull  // Pikachu 1.0.0: 0x7000a57800 (BTL_CLIENT::AI_ActSelect, req 2)
 #define BTL_AI_POKE_IN    0x7000a58000ull  // Pikachu 1.0.0: 0x7000a58010 (BTL_CLIENT::AI_PokeIn, req 4 & 5)
+#define BTL_FLAGWORK_SET  0x70001c41e0ull  // Pikachu 1.0.0: 0x70001c41b0 (FlagWork::SetFlag)
+#define BTL_TR_SIGHT_CHK  0x70002768e0ull  // Pikachu 1.0.0: 0x70002768b0 (FieldTrainerObject::IsPlayerInSight)
 
 // Pikachu 1.0.0 CoreParam / PokemonParam / Personal / BTL_CLIENT helpers (called directly via rt_call_original on game thread)
 #define PK_PML_GET_SPECIES_NAME 0x700071fab0ull  // Pml::GetSpeciesName(uint16_t *out_utf16_13, uint32_t species, uint32_t lang)
@@ -107,6 +109,9 @@ uint64_t rt_addr(uint64_t eevee);
 #define OFF_FIELDMGR_SAVE    0x58ull
 #define OFF_FIELDMGR_PARTY   0x60ull
 #define OFF_SAVE_MYSTATUS    0x78ull
+#define OFF_SAVE_FLAGWORK    0x80ull
+#define OFF_TRAINER_FLAGHASH 0xD48ull  // FieldTrainerObject + 0x50 + 0xCF8 (verified main_068.c:9917)
+#define FNV1A_EMPTY_HASH     0xcbf29ce484222645ull
 #define OFF_PMLSYS_LANG      0x308ull
 #define MYSTATUS_DATA_OFF    0x58ull
 #define MYSTATUS_DATA_SIZE   0x168u   // 360 bytes copied by MyStatus::CopyFrom (f_70001c9c80)
@@ -219,6 +224,12 @@ typedef struct NetPvpAcceptPkt {
 
 _Static_assert(sizeof(NetPvpAcceptPkt) == 1968, "NetPvpAcceptPkt must be 1968 bytes");
 
+typedef struct NetTrainerFlagPkt {
+    uint64_t flag_hash;
+} NetTrainerFlagPkt;
+
+_Static_assert(sizeof(NetTrainerFlagPkt) == 8, "NetTrainerFlagPkt must be 8 bytes");
+
 static pthread_mutex_t g_btl_lock = PTHREAD_MUTEX_INITIALIZER;
 static bool g_in_coop_battle;
 static uint32_t g_coop_rule;
@@ -239,6 +250,15 @@ static NetPartyData g_remote_party;
 static bool g_remote_party_ready;
 static uint32_t g_last_btl_state = ~0u;
 static uint64_t g_need_fadein_ev = 0;
+
+// Defeated trainer flag synchronization (prevents peer from being re-challenged by defeated co-op trainers)
+#define MAX_KNOWN_TR_FLAGS   64u
+#define MAX_PENDING_TR_FLAGS 32u
+static uint64_t g_known_tr_flags[MAX_KNOWN_TR_FLAGS];
+static uint32_t g_known_tr_flag_pos;
+static uint64_t g_pending_tr_flags[MAX_PENDING_TR_FLAGS];
+static uint32_t g_pending_tr_flag_cnt;
+static bool     g_applying_remote_tr_flag;
 
 // Online PvP Duel state (guarded by g_btl_lock)
 static bool g_in_pvp_battle;
@@ -2401,8 +2421,98 @@ static void build_pvp_battle_desc(uint8_t out_desc[BTL_DESC_SIZE], uint8_t rule)
 }
 
 // Called on game thread inside FIELD_UPDATE: launches remote-triggered trainer battles and Online PvP Duels.
+static bool is_known_trainer_flag(uint64_t h) {
+    if (h == 0 || h == FNV1A_EMPTY_HASH) return false;
+    for (uint32_t i = 0; i < MAX_KNOWN_TR_FLAGS; i++) {
+        if (g_known_tr_flags[i] == h) return true;
+    }
+    return false;
+}
+
+static void record_known_trainer_flag(uint64_t h) {
+    if (h == 0 || h == FNV1A_EMPTY_HASH) return;
+    for (uint32_t i = 0; i < MAX_KNOWN_TR_FLAGS; i++) {
+        if (g_known_tr_flags[i] == h) return;
+    }
+    g_known_tr_flags[g_known_tr_flag_pos] = h;
+    g_known_tr_flag_pos = (g_known_tr_flag_pos + 1u) % MAX_KNOWN_TR_FLAGS;
+}
+
+static void on_trainer_sight_check(Cpu *c, uint64_t addr) {
+    (void)addr;
+    uint64_t actor = c->x[0];
+    if (!valid_guest_ptr(actor)) return;
+    uint64_t fh = *(const uint64_t *)(uintptr_t)(actor + OFF_TRAINER_FLAGHASH);
+    record_known_trainer_flag(fh);
+}
+
+static void on_flagwork_set_flag(Cpu *c, uint64_t addr) {
+    (void)addr;
+    if (g_applying_remote_tr_flag || !net_is_connected()) return;
+    uint64_t hash = c->x[1];
+    if (!is_known_trainer_flag(hash)) return;
+    NetTrainerFlagPkt pkt;
+    pkt.flag_hash = hash;
+    if (net_send_reliable(PKT_TRAINER_FLAG, &pkt, sizeof(pkt)) == 0) {
+        LOG("[net/btl] %s TX PKT_TRAINER_FLAG hash=0x%016llx\n",
+            net_is_host() ? "Host" : "Client", (unsigned long long)hash);
+    }
+}
+
+static void on_pkt_trainer_flag(uint8_t type, const uint8_t *payload, uint32_t len) {
+    (void)type;
+    if (len != sizeof(NetTrainerFlagPkt)) return;
+    NetTrainerFlagPkt pkt;
+    memcpy(&pkt, payload, sizeof(pkt));
+    if (pkt.flag_hash == 0 || pkt.flag_hash == FNV1A_EMPTY_HASH) return;
+
+    pthread_mutex_lock(&g_btl_lock);
+    bool dup = false;
+    for (uint32_t i = 0; i < g_pending_tr_flag_cnt; i++) {
+        if (g_pending_tr_flags[i] == pkt.flag_hash) { dup = true; break; }
+    }
+    if (!dup && g_pending_tr_flag_cnt < MAX_PENDING_TR_FLAGS) {
+        g_pending_tr_flags[g_pending_tr_flag_cnt++] = pkt.flag_hash;
+    }
+    pthread_mutex_unlock(&g_btl_lock);
+    LOG("[net/btl] RX PKT_TRAINER_FLAG hash=0x%016llx\n", (unsigned long long)pkt.flag_hash);
+}
+
+static void apply_pending_trainer_flags_guest(Cpu *c, uint64_t field_sys) {
+    uint64_t local_flags[MAX_PENDING_TR_FLAGS];
+    uint32_t n = 0;
+    pthread_mutex_lock(&g_btl_lock);
+    if (g_pending_tr_flag_cnt > 0) {
+        n = g_pending_tr_flag_cnt;
+        memcpy(local_flags, g_pending_tr_flags, n * sizeof(uint64_t));
+        g_pending_tr_flag_cnt = 0;
+    }
+    pthread_mutex_unlock(&g_btl_lock);
+    if (n == 0 || !valid_guest_ptr(field_sys)) return;
+
+    uint64_t field_mgr = *(const uint64_t *)(uintptr_t)(field_sys + OFF_FIELDSYS_MGR);
+    if (!valid_guest_ptr(field_mgr)) return;
+    uint64_t save_cont = *(const uint64_t *)(uintptr_t)(field_mgr + OFF_FIELDMGR_SAVE);
+    if (!valid_guest_ptr(save_cont)) return;
+    uint64_t flag_work = *(const uint64_t *)(uintptr_t)(save_cont + OFF_SAVE_FLAGWORK);
+    if (!valid_guest_ptr(flag_work)) return;
+
+    uint64_t sx0 = c->x[0], sx1 = c->x[1], slr = c->x[30];
+    g_applying_remote_tr_flag = true;
+    for (uint32_t i = 0; i < n; i++) {
+        c->x[0] = flag_work;
+        c->x[1] = local_flags[i];
+        rt_call_original(c, BTL_FLAGWORK_SET);
+        LOG("[net/btl] Applied remote defeated trainer flag=0x%016llx\n", (unsigned long long)local_flags[i]);
+    }
+    g_applying_remote_tr_flag = false;
+    c->x[0] = sx0; c->x[1] = sx1; c->x[30] = slr;
+}
+
 void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
     if (!net_is_enabled()) return;
+
+    apply_pending_trainer_flags_guest(c, field_sys);
 
     uint64_t now = btl_now_ms();
     bool connected = net_is_connected();
@@ -2656,6 +2766,7 @@ void net_battle_configure(void) {
     net_register_handler(PKT_PVP_STATE, on_pkt_pvp_state);
     net_register_handler(PKT_PVP_START, on_pkt_pvp_start);
     net_register_handler(PKT_PVP_ACCEPT, on_pkt_pvp_accept);
+    net_register_handler(PKT_TRAINER_FLAG, on_pkt_trainer_flag);
 
     rt_register_fnhook_observer(BTL_START, on_battle_start);
     rt_register_fnhook(BTL_EVENT_UPDATE, on_battle_event_update_hook);
@@ -2706,6 +2817,12 @@ void net_battle_configure(void) {
     }
     if (rt_addr(BTL_AI_POKE_IN)) {
         rt_register_fnhook(BTL_AI_POKE_IN, on_ai_poke_in);
+    }
+    if (rt_addr(BTL_TR_SIGHT_CHK)) {
+        rt_register_fnhook_observer(BTL_TR_SIGHT_CHK, on_trainer_sight_check);
+    }
+    if (rt_addr(BTL_FLAGWORK_SET)) {
+        rt_register_fnhook_observer(BTL_FLAGWORK_SET, on_flagwork_set_flag);
     }
 
     LOG("[net/btl] Multi Battle + PvP Duel hooks armed (BATTLE_START=%llx, INIT_TR=%llx, INIT_PC=%llx, GET_COMM=%llx, SEND=%llx, AI_ACT=%llx, AI_IN=%llx)\n",
