@@ -85,6 +85,7 @@ typedef struct {
     bool render_thread;  // the backend runs on its own thread (runtime/nvn/vulkan/renderthread.c); default on
     int vertex_read;     // VREAD_*: where the GPU reads vertex and index data (runtime/nvn/vulkan/exec.c)
     bool wild_battle;    // touching a wild Pokémon starts a battle, then the capture (runtime/hle/wildbattle.c)
+    bool classic_catch;  // skip the aiming/throwing minigame when wild_battle is on (runtime/hle/wildbattle.c)
     bool skip_controller;  // no controller screen at start: straight to the Game Freak logo (runtime/hle/controller_skip.c)
     char game_lang[8];   // the game's language code ("en-US", "es"...: runtime/mods.c game_language)
     char mod[1024];      // the active mods (mods/<name>/), '|' between them, the first one's files win; empty = none (runtime/mods.h)

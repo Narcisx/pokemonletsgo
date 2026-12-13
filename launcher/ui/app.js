@@ -728,7 +728,7 @@ function renderChangelog() {
 
 const SETTING_BOOLS = [
   "fullscreen", "ui2x", "show_fps", "render_thread",
-  "reverb", "movie_audio", "dpad_move", "wild_battle", "skip_controller",
+  "reverb", "movie_audio", "dpad_move", "wild_battle", "classic_catch", "skip_controller",
 ];
 const SETTING_SELECTS = [
   "fps", "render_height", "resolution", "aa", "fsr3_preset",
@@ -746,11 +746,19 @@ function updateRangeLabel(id, val) {
   else lbl.textContent = n.toFixed(2);
 }
 
+function syncClassicCatchVisibility() {
+  const wb = document.getElementById("set_wild_battle");
+  const row = document.getElementById("row_classic_catch");
+  if (!wb || !row) return;
+  row.style.display = wb.checked ? "" : "none";
+}
+
 function populateSettingsForm(s) {
   SETTING_BOOLS.forEach((k) => {
     const el = document.getElementById(`set_${k}`);
     if (el) el.checked = Boolean(Number(s[k]));
   });
+  syncClassicCatchVisibility();
   SETTING_SELECTS.forEach((k) => {
     const el = document.getElementById(`set_${k}`);
     if (el && s[k] !== undefined) el.value = String(s[k]);
@@ -825,6 +833,7 @@ function bindEvents() {
   document.getElementById("btnWinMax").addEventListener("click", () => api()?.window_toggle_maximize());
   document.getElementById("btnWinClose").addEventListener("click", () => api()?.window_close());
   document.getElementById("topbarDragSpacer").addEventListener("dblclick", () => api()?.window_toggle_maximize());
+  document.getElementById("set_wild_battle")?.addEventListener("change", syncClassicCatchVisibility);
 
   // Navigation
   document.getElementById("sideGameBtn").addEventListener("click", () => switchTab("home"));

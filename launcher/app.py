@@ -85,6 +85,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "vertex_read": "auto",
     "dpad_move": 0,
     "wild_battle": 1,
+    "classic_catch": 1,
     "skip_controller": 1,
     "game_lang": "es",
     "pad_layout": "switch",
@@ -271,7 +272,7 @@ def read_settings_dict() -> dict[str, Any]:
     int_keys = [
         "fullscreen", "fps", "render_height", "ssao_level", "gi_level",
         "mv_objects", "ui2x", "blur_quality", "reverb", "movie_audio",
-        "show_fps", "render_thread", "dpad_move", "wild_battle", "skip_controller",
+        "show_fps", "render_thread", "dpad_move", "wild_battle", "classic_catch", "skip_controller",
     ]
     float_keys = [
         "taa_sharpness", "fsr3_sharpness", "mouse_sens", "stick_deadzone",
