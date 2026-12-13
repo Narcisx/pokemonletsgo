@@ -951,10 +951,10 @@ void backend_present(NvnTexture *t) {
     static uint64_t last_present, period = 33333333;
     if (last_present && t0 - last_present > 5000000 && t0 - last_present < 100000000) period = (period * 7 + (t0 - last_present)) / 8;
     last_present = t0;
-    {   // 60 fps mode: a menu's frames come every 33.3 ms, but the smoothed period still holds the world's 16.7 ms for its
-        // first frames - the second image would come too early
-        extern bool fps60_menu(void);
-        if (fps60_menu()) period = 33333333;
+    {   // 60 fps mode: non-world scenes (menus, dialogues, battles, captures) come every 33.3 ms, but the smoothed period
+        // still holds the world's 16.7 ms for their first frames - the second image would come too early
+        extern bool fps60_enabled(void), fps60_world(void);
+        if (fps60_enabled() && !fps60_world()) period = 33333333;
     }
     // Frame interpolation (exec.c vk_interp_begin): k images per present (vk_interp_mult, from the period)
     TexBackend *hold = NULL;

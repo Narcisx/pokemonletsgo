@@ -1372,53 +1372,57 @@ def build_mega_stone_icons(manifest: dict):
 ROUTE_ENCOUNTERS = {
     # --- EARLY ACCESSIBLE ROUTES: ALL 33 NON-KANTO MEGAS + MEGA STARTERS! ---
     # Zone 18: Route 1 (3 slots) — right outside Pallet Town!
-    18: [448, 445, 282],  # Lucario, Garchomp, Gardevoir
-    # Zone 47: Route 22 (4 slots) — right west of Viridian City!
-    47: [257, 254, 260, 248],  # Blaziken, Sceptile, Swampert, Tyranitar
-    # Zone 19: Route 2 South (5 slots) — right north of Viridian City!
-    19: [373, 376, 212, 359, 475],  # Salamence, Metagross, Scizor, Absol, Gallade
-    # Zone 0: Viridian Forest (8 slots) — rich Mega forest!
-    0:  [214, 229, 303, 308, 334, 428, 302, 531],  # Heracross, Houndoom, Mawile, Medicham, Altaria, Lopunny, Sableye, Audino
-    # Zone 20: Route 2 North (5 slots) — south of Pewter City!
-    20: [181, 208, 306, 310, 323],  # Ampharos, Steelix, Aggron, Manectric, Camerupt
-    # Zone 21: Route 3 (4 slots) — east of Pewter City!
-    21: [319, 354, 362, 460],  # Sharpedo, Banette, Glalie, Abomasnow
-    # Zone 1: Mt. Moon 1F (5 slots) — Legendary & Mythical Megas!
-    1:  [380, 381, 384, 719, 658],  # Latias, Latios, Rayquaza, Diancie, Greninja
-    # Zone 2: Mt. Moon B1F (5 slots) — Gen 6-7 Fan Favorites!
-    2:  [778, 807, 571, 700, 724],  # Mimikyu, Zeraora, Zoroark, Sylveon, Decidueye
-    # Zone 3: Mt. Moon B2F (6 slots) — Johto/Sinnoh/Alola Favorites!
-    3:  [197, 196, 727, 730, 745, 491],  # Umbreon, Espeon, Incineroar, Primarina, Lycanroc, Darkrai
-    # Zone 23: Route 4 (5 slots) — Kanto Mega Showcase!
-    23: [6, 3, 9, 94, 150],  # Charizard, Venusaur, Blastoise, Gengar, Mewtwo
-    # Zone 49: Route 24 (4 slots) — More Kanto Megas!
-    49: [65, 130, 142, 115],  # Alakazam, Gyarados, Aerodactyl, Kangaskhan
-    # Zone 50: Route 25 (4 slots) — Remaining Kanto Megas!
-    50: [15, 18, 80, 127],  # Beedrill, Pidgeot, Slowbro, Pinsir
+    # --- EARLY KANTO ROUTES: BALANCED BASIC / STAGE-1 POKÉMON (NO OP EVOS OR LEGENDARIES!) ---
+    # Zone 18: Route 1 (3 slots) — Early route classics
+    18: [161, 263, 396],  # Sentret, Zigzagoon, Starly
+    # Zone 47: Route 22 (4 slots) — West of Viridian City
+    47: [261, 447, 506, 659],  # Poochyena, Riolu, Lillipup, Bunnelby
+    # Zone 19: Route 2 South (5 slots) — North of Viridian City
+    19: [163, 165, 265, 399, 661],  # Hoothoot, Ledyba, Wurmple, Bidoof, Fletchling
+    # Zone 0: Viridian Forest (8 slots) — Grass starters & forest bugs
+    0:  [152, 252, 387, 495, 650, 722, 540, 736],  # Chikorita, Treecko, Turtwig, Snivy, Chespin, Rowlet, Sewaddle, Grubbin
+    # Zone 20: Route 2 North (5 slots) — South of Pewter City
+    20: [167, 191, 285, 401, 664],  # Spinarak, Sunkern, Shroomish, Kricketot, Scatterbug
+    # Zone 21: Route 3 (4 slots) — East of Pewter City
+    21: [179, 403, 744, 231],  # Mareep, Shinx, Rockruff, Phanpy
+    # Zone 1: Mt. Moon 1F (5 slots) — Early cave Pokémon
+    1:  [293, 304, 524, 527, 703],  # Whismur, Aron, Roggenrola, Woobat, Carbink
+    # Zone 2: Mt. Moon B1F (5 slots) — Deeper cave Pokémon (balanced BST <= 380)
+    2:  [299, 302, 303, 714, 677],  # Nosepass, Sableye, Mawile, Noibat, Espurr
+    # Zone 3: Mt. Moon B2F (6 slots) — Rare early cave finds (basic forms only!)
+    3:  [216, 343, 433, 529, 679, 570],  # Teddiursa, Baltoy, Chingling, Drilbur, Honedge, Zorua
+    # Zone 23: Route 4 (5 slots) — Basic Fire Starters
+    23: [155, 255, 390, 498, 653],  # Cyndaquil, Torchic, Chimchar, Tepig, Fennekin
+    # Zone 49: Route 24 (4 slots) — Basic Water Starters (Johto-Unova)
+    49: [158, 258, 393, 501],  # Totodile, Mudkip, Piplup, Oshawott
+    # Zone 50: Route 25 (4 slots) — Remaining Basic Starters & Ralts
+    50: [656, 725, 728, 280],  # Froakie, Litten, Popplio, Ralts
 
-    # --- MID & LATE KANTO ROUTES: RICH GEN 2-7 NATIONAL DEX VARIETY ---
-    # Zone 24: Route 5 (6 slots) — Johto Starters & Friends
-    24: [152, 155, 158, 175, 183, 215],  # Chikorita, Cyndaquil, Totodile, Togepi, Marill, Sneasel
-    # Zone 25: Route 6 (7 slots) — Sinnoh Starters & Friends
-    25: [387, 390, 393, 403, 396, 418, 447],  # Turtwig, Chimchar, Piplup, Shinx, Starly, Buizel, Riolu
-    # Zone 26: Route 7 (9 slots) — Unova Starters & Icons
-    26: [495, 498, 501, 551, 570, 610, 633, 636, 529],  # Snivy, Tepig, Oshawott, Sandile, Zorua, Axew, Deino, Larvesta, Drilbur
-    # Zone 27: Route 8 (9 slots) — Kalos & Alola Starters & Icons
-    27: [650, 653, 656, 722, 725, 728, 679, 704, 782],  # Chespin, Fennekin, Froakie, Rowlet, Litten, Popplio, Honedge, Goomy, Jangmo-o
-    # Zone 28: Route 9 (8 slots) — Hoenn Classics
-    28: [252, 255, 258, 280, 304, 328, 371, 374],  # Treecko, Torchic, Mudkip, Ralts, Aron, Trapinch, Bagon, Beldum
-    # Zone 30: Route 10 (9 slots) — Electric & Steel Stars
-    30: [179, 309, 405, 462, 466, 595, 694, 738, 777],  # Mareep, Electrike, Luxray, Magnezone, Electivire, Joltik, Helioptile, Vikavolt, Togedemaru
-    # Zone 31: Route 11 (6 slots) — Psychic & Fairy Stars
-    31: [282, 475, 579, 678, 702, 764],  # Gardevoir, Gallade, Reuniclus, Meowstic, Dedenne, Comfey
-    # Zone 7: Diglett's Cave (3 slots) — Ground/Rock Powerhouses
-    7:  [330, 530, 443],  # Flygon, Excadrill, Gible
-    # Zone 4: Rock Tunnel 1F (9 slots) — Rock/Ground/Steel Mix
-    4:  [246, 306, 408, 410, 526, 623, 744, 749, 208],  # Larvitar, Aggron, Cranidos, Shieldon, Gigalith, Golurk, Rockruff, Mudbray, Steelix
-    # Zone 5: Rock Tunnel B1F (9 slots) — Pseudo-Legendaries Pre-evos
-    5:  [247, 372, 375, 444, 634, 705, 783, 611, 329],  # Pupitar, Shelgon, Metang, Gabite, Zweilous, Sliggoo, Hakamo-o, Fraxure, Vibrava
-    # Zone 6: Power Plant (7 slots) — Electric Legendaries & Stars
-    6:  [243, 479, 596, 604, 642, 785, 796],  # Raikou, Rotom, Galvantula, Eelektross, Thundurus, Tapu Koko, Xurkitree
+    # --- MID KANTO ROUTES: STAGE-1 / MID-TIER POKÉMON ---
+    # Zone 24: Route 5 (6 slots) — Cute & Fairy/Normal mid-early
+    24: [175, 183, 300, 427, 572, 684],  # Togepi, Marill, Skitty, Buneary, Minccino, Swirlix
+    # Zone 25: Route 6 (7 slots) — Water/Bug/Electric mid-early
+    25: [193, 278, 418, 535, 692, 751, 309],  # Yanma, Wingull, Buizel, Tympole, Clauncher, Dewpider, Electrike
+    # Zone 26: Route 7 (9 slots) — Fire/Dark/Fighting mid-game
+    26: [228, 322, 570, 551, 674, 757, 759, 629, 624],  # Houndour, Numel, Zorua, Sandile, Pancham, Salandit, Stufful, Vullaby, Pawniard
+    # Zone 27: Route 8 (9 slots) — Psychic/Ghost/Dark mid-game
+    27: [215, 307, 325, 353, 355, 607, 708, 686, 574],  # Sneasel, Meditite, Spoink, Shuppet, Duskull, Litwick, Phantump, Inkay, Gothita
+    # Zone 28: Route 9 (8 slots) — Dragon/Ground/Flying pre-evos
+    28: [207, 328, 333, 451, 610, 694, 782, 704],  # Gligar, Trapinch, Swablu, Skorupi, Axew, Helioptile, Jangmo-o, Goomy
+    # Zone 30: Route 10 (9 slots) — Electric mid-game
+    30: [180, 310, 404, 595, 602, 702, 737, 777, 479],  # Flaaffy, Manectric, Luxio, Joltik, Tynamo, Dedenne, Charjabug, Togedemaru, Rotom
+    # Zone 31: Route 11 (6 slots) — Psychic/Fairy/Support mid-game
+    31: [281, 531, 578, 678, 764, 359],  # Kirlia, Audino, Duosion, Meowstic, Comfey, Absol
+    # Zone 7: Diglett's Cave (3 slots) — Ground/Rock pre-evos
+    7:  [246, 443, 749],  # Larvitar, Gible, Mudbray
+    # Zone 4: Rock Tunnel 1F (9 slots) — Fossils & Rock/Steel mid-game
+    4:  [408, 410, 305, 525, 622, 688, 745, 371, 374],  # Cranidos, Shieldon, Lairon, Boldore, Golett, Binacle, Lycanroc, Bagon, Beldum
+    # Zone 5: Rock Tunnel B1F (9 slots) — Pseudo-Legendaries Stage 2
+    5:  [633, 636, 329, 444, 611, 247, 372, 375, 530],  # Deino, Larvesta, Vibrava, Gabite, Fraxure, Pupitar, Shelgon, Metang, Excadrill
+    # Zone 6: Power Plant (7 slots) — Late-game Electric Stars & Raikou
+    6:  [181, 462, 466, 596, 604, 738, 243],  # Ampharos, Magnezone, Electivire, Galvantula, Eelektross, Vikavolt, Raikou
+
+    # --- LATE KANTO ROUTES: EVOLVED FORMS, EEVEELUTIONS & MEGA-CAPABLE ---
     # Zone 33: Route 12 (7 slots) — Water/Grass Favorites
     33: [184, 272, 350, 423, 503, 658, 768],  # Azumarill, Ludicolo, Milotic, Gastrodon, Samurott, Greninja, Golisopod
     # Zone 34: Route 13 (7 slots) — Johto Final Evos
@@ -1427,31 +1431,33 @@ ROUTE_ENCOUNTERS = {
     35: [389, 392, 395, 398, 407, 461, 468, 472],  # Torterra, Infernape, Empoleon, Staraptor, Roserade, Weavile, Togekiss, Gliscor
     # Zone 36: Route 15 (8 slots) — Unova Final Evos
     36: [497, 500, 553, 571, 612, 625, 635, 637],  # Serperior, Emboar, Krookodile, Zoroark, Haxorus, Bisharp, Hydreigon, Volcarona
-    # Zone 39: Route 16 (6 slots) — Kalos Final Evos
-    39: [652, 655, 663, 681, 701, 715],  # Chesnaught, Delphox, Talonflame, Aegislash, Hawlucha, Noivern
-    # Zone 40: Route 17 (10 slots) — Eeveelutions & Swift Riders
+    # Zone 39: Route 16 (6 slots) — Kalos Final Evos & Druddigon
+    39: [652, 655, 663, 701, 715, 621],  # Chesnaught, Delphox, Talonflame, Hawlucha, Noivern, Druddigon
+    # Zone 40: Route 17 (10 slots) — Eeveelutions & Swift Riders (Late-game!)
     40: [196, 197, 470, 471, 700, 229, 257, 428, 523, 750],  # Espeon, Umbreon, Leafeon, Glaceon, Sylveon, Houndoom, Blaziken, Lopunny, Zebstrika, Mudsdale
-    # Zone 42: Route 18 (6 slots) — Alola Final Evos
-    42: [724, 727, 730, 758, 763, 784],  # Decidueye, Incineroar, Primarina, Salazzle, Tsareena, Kommo-o
+    # Zone 42: Route 18 (6 slots) — Alola Final Evos & Sceptile
+    42: [724, 727, 730, 758, 763, 254],  # Decidueye, Incineroar, Primarina, Salazzle, Tsareena, Sceptile
     # Zone 46: Route 21 (8 slots) — Coastal Dragons & Water Stars
     46: [260, 319, 334, 350, 691, 706, 748, 771],  # Swampert, Sharpedo, Altaria, Milotic, Dragalge, Goodra, Toxapex, Pyukumuku
-    # Zone 54..57: Pokémon Tower (5 slots each) — Ghost/Dark Showcase
-    54: [200, 302, 354, 429, 442],  # Misdreavus, Sableye, Banette, Mismagius, Spiritomb
-    55: [477, 478, 609, 681, 778],  # Dusknoir, Froslass, Chandelure, Aegislash, Mimikyu
-    56: [563, 623, 709, 770, 781],  # Cofagrigus, Golurk, Trevenant, Palossand, Dhelmise
-    57: [487, 491, 720, 802, 806],  # Giratina, Darkrai, Hoopa, Marshadow, Blacephalon
+    # Zone 54..57: Pokémon Tower (5 slots each) — Balanced Ghost Progression (No Legendaries!)
+    54: [200, 353, 562, 710, 769],  # Misdreavus, Shuppet, Yamask, Pumpkaboo, Sandygast
+    55: [302, 354, 680, 608, 442],  # Sableye, Banette, Doublade, Lampent, Spiritomb
+    56: [429, 477, 478, 609, 709],  # Mismagius, Dusknoir, Froslass, Chandelure, Trevenant
+    57: [563, 623, 681, 770, 778],  # Cofagrigus, Golurk, Aegislash, Palossand, Mimikyu
     # Zone 58..61: Pokémon Mansion (6 slots each) — Fire/Poison/Ultra Beasts
     58: [229, 257, 323, 467, 637, 727],  # Houndoom, Blaziken, Camerupt, Magmortar, Volcarona, Incineroar
     59: [452, 454, 545, 758, 803, 804],  # Drapion, Toxicroak, Scolipede, Salazzle, Poipole, Naganadel
     60: [793, 794, 795, 796, 797, 798],  # Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana
     61: [799, 800, 801, 805, 806, 807],  # Guzzlord, Necrozma, Magearna, Stakataka, Blacephalon, Zeraora
-    # Zone 8..14: Seafoam Islands (7 slots each) — Ice & Water Legendaries/Stars
+    # Zone 8..10: Seafoam Islands (7 slots each) — Ice & Water Stars
     8:  [225, 362, 365, 460, 471, 473, 478],  # Delibird, Glalie, Walrein, Abomasnow, Glaceon, Mamoswine, Froslass
     9:  [584, 614, 615, 699, 713, 740, 245],  # Vanilluxe, Beartic, Cryogonal, Aurorus, Avalugg, Crabominable, Suicune
     10: [378, 382, 484, 490, 646, 647, 788],  # Regice, Kyogre, Palkia, Manaphy, Kyurem, Keldeo, Tapu Fini
-    # Zone 15..17: Victory Road (9 slots each) — Elite Pseudos & Champions
-    15: [248, 373, 376, 445, 448, 635, 706, 784, 637],
-    16: [212, 214, 282, 306, 330, 359, 461, 475, 530],
+
+    # --- ENDGAME / POSTGAME: PSEUDOS, MEGAS & LEGENDARIES ---
+    # Zone 15..17: Victory Road (9 slots each)
+    15: [248, 373, 376, 445, 448, 635, 706, 784, 208],  # Tyranitar, Salamence, Metagross, Garchomp, Lucario, Hydreigon, Goodra, Kommo-o, Steelix
+    16: [212, 214, 282, 306, 330, 359, 308, 475, 530],  # Scizor, Heracross, Gardevoir, Aggron, Flygon, Absol, Medicham, Gallade, Excadrill
     17: [249, 250, 383, 384, 483, 484, 643, 644, 716],  # Lugia, Ho-Oh, Groudon, Rayquaza, Dialga, Palkia, Reshiram, Zekrom, Xerneas
     # Zone 48: Route 23 (10 slots) — Legendaries Parade
     48: [243, 244, 245, 251, 380, 381, 385, 386, 492, 494],  # Raikou, Entei, Suicune, Celebi, Latias, Latios, Jirachi, Deoxys, Shaymin, Victini

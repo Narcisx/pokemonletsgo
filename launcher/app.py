@@ -57,6 +57,7 @@ DEFAULT_SLOT_DEFS: list[dict[str, Any]] = [
 DEFAULT_SETTINGS: dict[str, Any] = {
     "fullscreen": 0,
     "fps": 60,
+    "fps_all": 0,
     "render_height": 1080,
     "aa": "smaa",
     "taa_sharpness": 0.50,
@@ -269,7 +270,7 @@ def read_settings_dict() -> dict[str, Any]:
             return default
 
     int_keys = [
-        "fullscreen", "fps", "render_height", "ssao_level", "gi_level",
+        "fullscreen", "fps", "fps_all", "render_height", "ssao_level", "gi_level",
         "mv_objects", "ui2x", "blur_quality", "reverb", "movie_audio",
         "show_fps", "render_thread", "dpad_move", "wild_battle", "skip_controller",
     ]

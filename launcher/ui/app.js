@@ -727,7 +727,7 @@ function renderChangelog() {
 // ---------------- Settings Rendering & Saving ----------------
 
 const SETTING_BOOLS = [
-  "fullscreen", "ui2x", "show_fps", "render_thread",
+  "fullscreen", "fps_all", "ui2x", "show_fps", "render_thread",
   "reverb", "movie_audio", "dpad_move", "wild_battle", "skip_controller",
 ];
 const SETTING_SELECTS = [

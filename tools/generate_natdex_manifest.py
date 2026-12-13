@@ -334,19 +334,29 @@ def load_learnsets(valid_moves):
 # ---------------------------------------------------------------------------
 # 7. Shield model & icon discovery (check ALL gender suffixes for icons!)
 # ---------------------------------------------------------------------------
-def find_shield_assets():
+def find_shield_assets(nat_to_dev):
     mdl_dir = os.path.join(SHIELD_DIR, "bin", "archive", "pokemon")
     ico_dir = os.path.join(SHIELD_DIR, "bin", "appli", "icon_pokemon")
+    # IMPORTANT: Sword/Shield names BOTH pmXXXX_00.gfpak and poke_icon_XXXX_00*.bntx by
+    # Game Freak's internal dev_id, NOT National Dex species ID!
+    # - For Gen 2-5 (sp <= 649), dev_id == sp, so Shield GFPAKs drop straight into LGPE.
+    # - For Gen 6-7 (sp >= 650), dev_id != sp (e.g. Honedge sp=679 has dev_id=744, while
+    #   Rockruff sp=744 has dev_id=828!). For dev_id != sp we use USUM models (exact
+    #   pm{sp:04d}_00 internal hashes), and look up Shield icons by dev_id!
     shield_models = {}
     for sp in range(152, 808):
+        dev = nat_to_dev.get(sp, sp)
+        if dev != sp:
+            continue
         p = os.path.join(mdl_dir, f"pm{sp:04d}_00.gfpak")
         if os.path.exists(p):
             shield_models[sp] = os.path.relpath(p, ROOT).replace("\\", "/")
 
     shield_icons = {}
     for sp in range(152, 808):
+        dev = nat_to_dev.get(sp, sp)
         for g in ("s", "m", "n", "f"):
-            p = os.path.join(ico_dir, f"poke_icon_{sp:04d}_00{g}_n.bntx")
+            p = os.path.join(ico_dir, f"poke_icon_{dev:04d}_00{g}_n.bntx")
             if os.path.exists(p):
                 shield_icons[sp] = os.path.relpath(p, ROOT).replace("\\", "/")
                 break
@@ -361,7 +371,7 @@ def main():
     resolve_cry = load_usum_cry_map(nat_to_dev)
     valid_moves = load_valid_lgpe_moves()
     learnsets = load_learnsets(valid_moves)
-    shield_models, shield_icons = find_shield_assets()
+    shield_models, shield_icons = find_shield_assets(nat_to_dev)
 
     all_stones = sorted(set(kanto_stones) | set(non_kanto_stones))
     print(f"Kanto Megas: {len(kanto_megas)}, Non-Kanto Megas: {len(non_kanto_megas)}, Total Mega Stones: {len(all_stones)} (Kanto={len(kanto_stones)}, NonKanto={len(non_kanto_stones)})")

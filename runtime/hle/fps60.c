@@ -69,7 +69,8 @@ static bool g_scene;  // inside a battle or a capture (until the world updates a
 static bool g_stats;
 static unsigned long g_n_world, g_n_acc, g_n_tick_ask, g_n_tick_do;
 int rt_scene_tick(void) {
-    int r = !(g_all60 && g_scene && (renderer_game_frame() & 1));
+    int div = g_rate / 30;
+    int r = !(g_all60 && g_scene && div > 1 && (renderer_game_frame() % (uint64_t)div));
     g_n_tick_ask++, g_n_tick_do += r;
     return r;
 }
@@ -281,7 +282,8 @@ void fps60_configure(void) {
     // the world's update always: g_played tells the title screen (game_title) whatever the frame rate
     else if (rt_addr(FIELD_UPDATE)) rt_register_fnhook(FIELD_UPDATE, field_hook);
     g_world = true, g_special = g_scene = g_played = false;
-    if (g_on) LOG("[fps60] on: the world at %d, menus, battles and captures at 30\n", g_rate);
+    if (g_on) LOG("[fps60] on: the world at %d, menus, battles and captures at %s\n", g_rate,
+                  g_settings.fps_all ? "30 logic / interpolated 60+" : "30");
 }
 
 __attribute__((constructor)) static void fps60_init(void) {

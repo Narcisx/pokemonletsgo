@@ -997,8 +997,9 @@ static bool ip_enabled(void) {
     if (ip_on == -1) ip_on = getenv("LARECOMP_INTERP") ? atoi(getenv("LARECOMP_INTERP")) : 0;
     static int menu_interp = -1;
     if (menu_interp < 0) menu_interp = getenv("LARECOMP_FPS60_MENU_INTERP") != NULL;
-    extern bool fps60_menu(void);
-    return g_settings.frame_gen >= FG_AUTO || ip_on > 0 || (menu_interp && fps60_menu());
+    extern bool fps60_enabled(void), fps60_world(void), fps60_menu(void);
+    bool all_interp = g_settings.fps_all && fps60_enabled() && !fps60_world();
+    return g_settings.frame_gen >= FG_AUTO || ip_on > 0 || all_interp || (menu_interp && fps60_menu());
 }
 static const void *ip_cbuf(int stage, int k, uint64_t addr, uint32_t size);
 static void ip_note_list(uint64_t handle);
@@ -3650,7 +3651,7 @@ static void draw_(CmdRec *r, bool indexed) {
         // frame generation: the interface stays as the game draws it, frame N's, in every in-between image.
         ip_draw_2d = !ip_draw_obj;
         extern bool fps60_menu(void);
-        if (fps60_menu() && !g_settings.frame_gen) ip_draw_obj = true;
+        if (fps60_menu() && !g_settings.frame_gen && !g_settings.fps_all) ip_draw_obj = true;
         static int vtx = -1;  // (LARECOMP_INTERP_VTX=1, research: ip_vtx_stream - off, it broke the tall grass)
         if (vtx < 0) vtx = getenv("LARECOMP_INTERP_VTX") ? atoi(getenv("LARECOMP_INTERP_VTX")) : 0;
         ip_vtx_draw = vtx && ip_draw_obj;
@@ -7183,6 +7184,14 @@ static int ip_images(uint64_t period) {
         int m = g_settings.frame_gen == FG_AUTO ? ip_auto_mult(period) : g_settings.frame_gen;
         long k = lround((double)fps60_period_ns() * g_settings.fps * m / 1e9);
         return k < 2 ? 2 : k > 8 ? 8 : (int)k;
+    }
+    if (g_settings.fps_all) {
+        extern bool fps60_enabled(void), fps60_world(void);
+        extern int fps60_rate(void);
+        if (fps60_enabled() && !fps60_world()) {
+            int k = fps60_rate() / 30;
+            return k < 2 ? 2 : k > 8 ? 8 : k;
+        }
     }
     return 2;
 }
