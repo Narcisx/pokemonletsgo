@@ -650,13 +650,17 @@ static void host_test_frame(uint64_t frame) {
 
 static uint64_t g_pad_obj;
 volatile int g_inject_plus;  // frames to hold Plus for the game (movie.c: A / B skip the opening movie too)
+// Classic direct capture (when wild_battle = 1): skip the aiming/throwing minigame by keeping the camera centered
+// and auto-throwing the selected Poké Ball as soon as the throw phase (StartSixAxisSensor) starts.
+static bool g_classic_throw_active;
+static uint64_t g_classic_throw_start_frame;
 // A presses for the game at given frames (runtime/hle/wildbattle.c: answers that need no question), each held 4 frames
 static uint64_t g_press_a[4];
 void input_press_a_at(uint64_t frame) {
     for (int i = 0; i < 4; i++)
         if (!g_press_a[i] || g_press_a[i] + 4 < frame) { g_press_a[i] = frame; return; }
 }
-RT_ON_RESET(input_reboot_reset) { g_pad_obj = 0; g_inject_plus = 0; }  // (reboot: the controller object was guest memory)
+RT_ON_RESET(input_reboot_reset) { g_pad_obj = 0; g_inject_plus = 0; g_classic_throw_active = false; }  // (reboot: the controller object was guest memory)
 // Script entries "b<N>:<button>:<len>" count from the last input_mark() (runtime/hle/wildbattle.c marks each battle's
 // start), "c<N>:..." from the last input_mark_capture() (the capture after one of its battles): the encounter's frame
 // changes from run to run, the battle's own timing doesn't.
@@ -846,9 +850,22 @@ static void fill_state(Cpu *c) {
         if (f < g_net_inject_a_until) b |= 1ull << BTN_A;
         for (int i = 0; i < 4; i++)
             if (g_press_a[i] && f >= g_press_a[i] && f < g_press_a[i] + 4) b |= 1ull << BTN_A;
+        if (g_classic_throw_active) {
+            uint64_t elapsed = (f >= g_classic_throw_start_frame) ? (f - g_classic_throw_start_frame) : 0;
+            if (elapsed > 180) {
+                g_classic_throw_active = false;
+            } else if (elapsed < 10) {
+                b &= ~(1ull << BTN_A);  // clean release after selecting "Get Ready"
+            } else if (((elapsed - 10) % 18) < 4) {
+                b |= 1ull << BTN_A;     // auto-throw straight at the centered Pokémon
+            }
+        }
     }
     int32_t lx = clamp_axis((menu ? 0 : key_lx + pad_lx) + script_lx), ly = clamp_axis((menu ? 0 : key_ly + pad_ly) + script_ly);
     int32_t rx = clamp_axis((menu ? 0 : key_rx + pad_rx) + script_rx), ry = clamp_axis((menu ? 0 : key_ry + pad_ry) + script_ry);
+    if (g_classic_throw_active) {
+        lx = ly = rx = ry = 0;  // keep aim dead-center during classic auto-throw
+    }
     // Virtual drag stick (mouse / touchscreen) & wheel stick-pulse in menus: only when keyboard & gamepad stick are idle
     if (!menu && (int64_t)lx * lx + (int64_t)ly * ly < 4000ll * 4000) {
         int32_t dlx = mouse_drag_lx, dly = mouse_drag_ly;
@@ -1204,16 +1221,29 @@ HLE_FUNC("_ZN2nn3hid23GetSixAxisSensorHandlesEPNS0_19SixAxisSensorHandleEiRKjNS_
 HLE_FUNC("_ZN2nn3hid18StartSixAxisSensorERKNS0_19SixAxisSensorHandleE", hid_six_axis_start) {
     // aiming begins (the game measures the turn from here): the virtual controller starts level again, and the
     // mouse becomes the gyro at its next move (input_handle_event)
-    gyro_aiming = 1;
     gyro_start_ns = SDL_GetTicksNS();
     gyro_yaw = gyro_pitch = 0;
     atomic_store(&mouse_acc_x, 0);
     atomic_store(&mouse_acc_y, 0);
     extern uint64_t renderer_game_frame(void);
-    LOG("[input] six-axis sensor started (frame %llu)\n", (unsigned long long)renderer_game_frame());
+    extern bool wildbattle_enabled(void);
+    const char *ct = getenv("LARECOMP_CLASSIC_THROW");
+    bool classic_throw = wildbattle_enabled() && !(ct && !strcmp(ct, "0"));
+    if (classic_throw) {
+        gyro_aiming = 0;
+        g_classic_throw_active = true;
+        g_classic_throw_start_frame = renderer_game_frame();
+        LOG("[input] classic direct capture: auto-throw armed (frame %llu)\n",
+            (unsigned long long)g_classic_throw_start_frame);
+    } else {
+        gyro_aiming = 1;
+        g_classic_throw_active = false;
+        LOG("[input] six-axis sensor started (frame %llu)\n", (unsigned long long)renderer_game_frame());
+    }
 }
 HLE_FUNC("_ZN2nn3hid17StopSixAxisSensorERKNS0_19SixAxisSensorHandleE", hid_six_axis_stop) {
     gyro_aiming = 0;
+    g_classic_throw_active = false;
     extern uint64_t renderer_game_frame(void);
     if (getenv("LARECOMP_GYRO_TEST")) LOG("[input] six-axis sensor stopped (frame %llu)\n", (unsigned long long)renderer_game_frame());
 }

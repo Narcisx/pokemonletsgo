@@ -1067,6 +1067,20 @@ static void on_move_fn_post(Cpu *c, uint64_t addr) {
     *(uint8_t *)(uintptr_t)(player + OFF_PLAYER_DIRTY) = 1u;
 }
 
+// Script hashes that MUST remain strictly local (never broadcast or execute remotely):
+// - 0x2cb99d3d7d01b7a9: following-Pokemon talk / '!' hidden-item gift (main_073.c:3697).
+//   Syncing this crashes the remote peer in f_70002bbb50 (+0x50 NULL deref) when their own
+//   following Pokemon does not have an active '!' interaction.
+// - 0xe50eab89579be4ca: ground/hidden field item pickup (main_068.c:12185).
+//   Each player has their own bag and item flags.
+#define OW_FOLLOW_TALK_SCRIPT_HASH 0x2cb99d3d7d01b7a9ull
+#define OW_FIELD_ITEM_SCRIPT_HASH  0xe50eab89579be4caull
+
+static bool is_local_only_event_script(uint64_t script_hash) {
+    return script_hash == OW_FOLLOW_TALK_SCRIPT_HASH ||
+           script_hash == OW_FIELD_ITEM_SCRIPT_HASH;
+}
+
 static void on_pkt_event_start(uint8_t type, const uint8_t *payload, uint32_t len) {
     (void)type;
     if (len != sizeof(NetEventStartPkt)) return;
@@ -1074,6 +1088,12 @@ static void on_pkt_event_start(uint8_t type, const uint8_t *payload, uint32_t le
     NetEventStartPkt pkt;
     memcpy(&pkt, payload, sizeof(pkt));
     pkt.area_name[63] = '\0';
+
+    if (is_local_only_event_script(pkt.args[0])) {
+        LOG("[net/ev] Ignored local-only remote script=0x%016llx\n",
+            (unsigned long long)pkt.args[0]);
+        return;
+    }
 
     uint64_t now = plat_now_ns();
     bool accepted = false;
@@ -1106,6 +1126,12 @@ static void on_pkt_event_start(uint8_t type, const uint8_t *payload, uint32_t le
 static void on_amx_event_start(Cpu *c, uint64_t addr) {
     (void)addr;
     if (!net_is_enabled() || !net_is_connected()) return;
+
+    if (is_local_only_event_script(c->x[0])) {
+        LOG("[net/ev] Local-only script=0x%016llx (not synced)\n",
+            (unsigned long long)c->x[0]);
+        return;
+    }
 
     uint64_t now = plat_now_ns();
     bool auto_ev = is_auto_teleport_event(c);

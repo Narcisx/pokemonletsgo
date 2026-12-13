@@ -420,3 +420,12 @@ Verificado en `generated/main/main_068.c` (`f_70002fa830`, loop de línea de vis
 | `SaveContainer + 0x80` (`OFF_SAVE_FLAGWORK`) | `FlagWork *` | `main_029.c:10221`, `main_070.c:20095` | Puntero `FlagWork` dentro de `save_container = *(field_mgr + 0x58)`. |
 | `FlagWork::GetFlag` | `0x70001c3f80` | `main_068.c:9925` | Devuelve `1` si el entrenador ya fue derrotado (evita que vuelva a retar). |
 | `FlagWork::SetFlag` | `0x70001c41b0` (Eevee `0x70001c41e0`) | `main_032.c:7705`, `main_029.c:10234` | Observado en `net_battle.c`: si `hash` pertenece a un `FieldTrainerObject` del mapa, envía `PKT_TRAINER_FLAG` (`28`) al compañero, que lo aplica en `FIELD_UPDATE`. |
+
+## 14. Scripts estrictamente locales en `EventSystem::StartScript` (filtro anti-crash Co-op)
+
+Verificados en `generated/main/main_073.c`, `main_068.c` y `main_059.c`:
+
+| Script / Función | Hash / Dirección | Evidencia | Motivo del filtro local |
+|---|---|---|---|
+| Interacción con Pokémon acompañante / objeto oculto (`!`) | `0x2cb99d3d7d01b7a9` (`f_700031f560`) | `main_073.c:3697`, `main_059.c:18056` (`f_70002bbb50`) | Si se reenvía `PKT_EVENT_START` al par remoto cuando su acompañante no tiene un `!` activo, `f_70002bbb50` desreferencia `NULL + 0x50` y crashea. Filtrado en TX y RX en `runtime/net/net_overworld.c`. |
+| Recogida de objeto de suelo / oculto | `0xe50eab89579be4ca` | `main_068.c:12185` | Cada jugador gestiona su propia mochila y flags de objetos del mapa; filtrado en TX y RX en `runtime/net/net_overworld.c`. |
