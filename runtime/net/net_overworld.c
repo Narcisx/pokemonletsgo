@@ -1646,6 +1646,9 @@ void net_overworld_configure(void) {
     }
 
     if (hooked) return;
+    if (!net_is_enabled() && !g_log_enabled) {
+        return;  // Zero overworld/wild hook overhead in single-player (coop.ini mode=off)
+    }
     if (!rt_addr(OW_FIELD_UPDATE) || !rt_addr(OW_MOVE_FN)) {
         LOG("[net/ow] unknown game build: overworld sync disabled\n");
         return;

@@ -216,29 +216,6 @@ void rt_register_fnhook_raw(uint64_t addr, FnHook fn) { reg(addr, fn, NULL, NULL
 
 void rt_call_original(Cpu *c, uint64_t addr);
 
-static int diag_catalog_find(Cpu *c, uint64_t addr) {
-    uint64_t q = c->x[1];
-    uint16_t sp = 0; uint8_t fm = 0, rare = 0, ex = 0; uint32_t gen = 0;
-    if (q >= 0x7000000000ull && q < 0x7800000000ull) {
-        sp = *(const uint16_t *)(uintptr_t)(q + 0);
-        fm = *(const uint8_t *)(uintptr_t)(q + 4);
-        gen = *(const uint32_t *)(uintptr_t)(q + 8);
-        rare = *(const uint8_t *)(uintptr_t)(q + 12);
-        ex = *(const uint8_t *)(uintptr_t)(q + 13);
-    }
-    rt_call_original(c, addr);
-    uint64_t key = c->x[0];
-    uint16_t rsp = (uint16_t)(key & 0xFFFFu);
-    uint8_t rfm = (uint8_t)((key >> 16) & 0xFFu);
-    static int nlog;
-    if (nlog < 60 && (sp > 151 || rsp == 105 || nlog < 20)) {
-        nlog++;
-        LOG("[diag] Catalog::Find(sp=%u fm=%u gen=%u rare=%u ex=%u) -> key=0x%llx (sp=%u fm=%u) lr=0x%llx\n",
-            sp, fm, gen, rare, ex, (unsigned long long)key, rsp, rfm, (unsigned long long)c->x[30]);
-    }
-    return 1;
-}
-
 static int natdex_display_hook(Cpu *c, uint64_t addr) {
     uint32_t sp = (uint32_t)c->x[0];
     uint32_t dex_type = (uint32_t)c->x[1];
@@ -545,14 +522,13 @@ void rt_fnhook_set_build(int build) {
     }
     if (g_build == GAME_BUILD_PIKACHU_100) {
         add_hook_entry(0x7000131d30ull, save_validate_pokelist_hook, NULL, NULL);
-        add_hook_entry(0x7000173fc0ull, diag_catalog_find, NULL, NULL);
         add_hook_entry(0x7000176c50ull, natdex_display_hook, NULL, NULL);
         add_hook_entry(0x70001c9720ull, bag_get_count_shop_hook, NULL, NULL);
         add_hook_entry(0x7000720510ull, waza_oboe_load_hook, NULL, NULL);
         add_hook_entry(0x7000acaa20ull, mega_ui_btn_hook, NULL, NULL);
         add_hook_entry(0x7000a69840ull, mega_stone_check_hook, NULL, NULL);
         natdex_legendaries_register_pikachu_100(add_natdex_leg_hook);
-        LOG("[diag] NatDex hooks active (SaveValidate + Catalog + Dex + ShopMega + WazaOboe + MegaEvo + PostE4Leg, Pikachu 1.0.0)\n");
+        LOG("[natdex] NatDex hooks active (SaveValidate + Dex + ShopMega + WazaOboe + MegaEvo + PostE4Leg, Pikachu 1.0.0)\n");
     }
 }
 

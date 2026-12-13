@@ -139,17 +139,26 @@ static const ModelHashEntry k_model_hashes[] = {
 };
 
 static bool     g_loaded = false;
+static int      g_natdex_active_cache = -1;
 static uint16_t g_active[4] = { 0, 0, 0, 0 };
 static uint64_t g_captured[16] = { 0 };  // 1024-bit mask of captured replacement legendaries
 static uint8_t  g_enc_buf[0x80];         // Patched EventEncount record (0x59 bytes)
+
+RT_ON_RESET(natdex_legendaries_reset) {
+    g_loaded = false;
+    g_natdex_active_cache = -1;
+}
 
 static bool is_valid_guest_ptr(uint64_t p) {
     return p >= 0x7000000000ULL && p < 0x7800000000ULL;
 }
 
 static bool natdex_mod_active(void) {
-    char tmp[512];
-    return mod_romfs_override("bin/pokemon/table/poke_name_list.bin", tmp, sizeof tmp);
+    if (g_natdex_active_cache < 0) {
+        char tmp[512];
+        g_natdex_active_cache = mod_romfs_override("bin/pokemon/table/poke_name_list.bin", tmp, sizeof tmp) ? 1 : 0;
+    }
+    return g_natdex_active_cache != 0;
 }
 
 static void state_file_path(char *out, size_t cap) {

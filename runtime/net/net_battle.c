@@ -2754,6 +2754,9 @@ void net_battle_on_field_update(Cpu *c, uint64_t field_sys) {
 void net_battle_configure(void) {
     static bool hooked;
     if (hooked) return;
+    if (!net_is_enabled()) {
+        return;  // Zero battle/input hook overhead in single-player (coop.ini mode=off)
+    }
     if (!rt_addr(BTL_START) || !rt_addr(BTL_EVENT_UPDATE) || !rt_addr(BTL_BPP_SETUP) || !rt_addr(BTL_CMD_DECIDE)) {
         LOG("[net/btl] unknown game build: battle hooks disabled\n");
         return;
