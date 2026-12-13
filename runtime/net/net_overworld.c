@@ -97,7 +97,8 @@ uint64_t rt_addr(uint64_t eevee);  // runtime/fnhook.c
 #define OW_EVENT_NEAR_DIST_CM 2500.0f  // within 25m on same map: trigger auto-event directly without warp fade
 #define OW_WARP_ARRIVE_CM     800.0f   // post-warp arrival distance check (8m allows minor spawn clamping)
 #define OW_MANUAL_WARP_MIN_CM 200.0f   // F7 skips fade if already within 2m on same map
-#define OW_P1_FREE_WINDOW_NS  250000000ull   // 0.25 s since P1 MOVE_FN -> free controllable overworld
+#define OW_P1_FREE_WINDOW_NS   50000000ull   // 50 ms since grounded P1 MOVE_FN -> free controllable overworld
+#define OW_P1_AIRBORNE_COOL_NS 400000000ull  // 0.4 s settle window after ledge jump / special move state
 #define OW_EVENT_QUEUE_TTL_NS 60000000000ull // 60 s queue window if busy in wild battle/capture
 #define OW_MANUAL_WARP_TTL_NS 10000000000ull // 10 s queue window for F7 manual warp
 #define OW_WARP_MIN_WAIT_NS   400000000ull   // 0.4 s minimum wait for MapChange fade to begin
@@ -154,6 +155,7 @@ static uint32_t g_rx_seq;
 static uint64_t g_last_send_ns;
 static uint64_t g_remote_rx_ns;
 static uint64_t g_p1_free_frame_ns;
+static uint64_t g_p1_airborne_ns;
 static uint64_t g_p2_last_seen_ns;
 static uint64_t g_last_spawn_pulse_ns;
 static uint64_t g_last_despawn_pulse_ns;
@@ -226,6 +228,7 @@ RT_ON_RESET(net_overworld_reset) {
     g_last_send_ns = 0;
     g_remote_rx_ns = 0;
     g_p1_free_frame_ns = 0;
+    g_p1_airborne_ns = 0;
     g_p2_last_seen_ns = 0;
     g_last_spawn_pulse_ns = 0;
     g_last_despawn_pulse_ns = 0;
@@ -682,7 +685,10 @@ static void on_field_update(Cpu *c, uint64_t addr) {
     bool battle_busy = net_battle_is_active() || net_battle_has_pending();
 
     pthread_mutex_lock(&g_ow_lock);
-    bool p1_free = (g_p1_free_frame_ns != 0) && (now - g_p1_free_frame_ns < OW_P1_FREE_WINDOW_NS);
+    bool p1_free = (!g_in_synced_event) &&
+                   (g_p1_free_frame_ns != 0) &&
+                   (now - g_p1_free_frame_ns < OW_P1_FREE_WINDOW_NS) &&
+                   (g_p1_airborne_ns == 0 || (now - g_p1_airborne_ns) >= OW_P1_AIRBORNE_COOL_NS);
 
     if (net_battle_has_pending() && g_remote_event_stage != EV_STAGE_IDLE) {
         // Cancel stale pre-battle event if a synced trainer battle arrived first
@@ -857,7 +863,13 @@ static void on_move_fn(Cpu *c, uint64_t addr) {
         NetOverworldState snap;
 
         pthread_mutex_lock(&g_ow_lock);
-        g_p1_free_frame_ns = now;
+        bool grounded_move = (move_state == 1u || move_state == 2u || move_state == 3u);
+        bool vertical_jump = g_local_state.valid && (fabsf(y - g_local_state.y) >= 6.0f);
+        if (grounded_move && !vertical_jump) {
+            g_p1_free_frame_ns = now;
+        } else {
+            g_p1_airborne_ns = now;
+        }
         g_local_state.x = x;
         g_local_state.y = y;
         g_local_state.z = z;
@@ -1708,11 +1720,12 @@ uint64_t net_overworld_field_sys(void) {
 bool net_overworld_is_p1_free(void) {
     uint64_t now = plat_now_ns();
     pthread_mutex_lock(&g_ow_lock);
-    // Require MOVE_FN to have run within the last 50ms (current/previous frame, not 250ms stale)
+    // Require grounded MOVE_FN within the last 50ms, not airborne/mid-ledge-jump,
     // AND not inside a synced overworld event/cutscene!
     bool free_now = (!g_in_synced_event) &&
                     (g_p1_free_frame_ns != 0) &&
-                    (now - g_p1_free_frame_ns < 50000000ull);
+                    (now - g_p1_free_frame_ns < OW_P1_FREE_WINDOW_NS) &&
+                    (g_p1_airborne_ns == 0 || (now - g_p1_airborne_ns) >= OW_P1_AIRBORNE_COOL_NS);
     pthread_mutex_unlock(&g_ow_lock);
     return free_now;
 }
