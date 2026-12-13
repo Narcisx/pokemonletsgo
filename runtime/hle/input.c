@@ -1209,13 +1209,8 @@ HLE_FUNC("_ZN2nn3hid18StartSixAxisSensorERKNS0_19SixAxisSensorHandleE", hid_six_
     atomic_store(&mouse_acc_x, 0);
     atomic_store(&mouse_acc_y, 0);
     extern uint64_t renderer_game_frame(void);
-    extern bool wildbattle_classic_catch(void);
-    if (wildbattle_classic_catch()) {
-        gyro_aiming = 0;
-    } else {
-        gyro_aiming = 1;
-        LOG("[input] six-axis sensor started (frame %llu)\n", (unsigned long long)renderer_game_frame());
-    }
+    gyro_aiming = 1;
+    LOG("[input] six-axis sensor started (frame %llu)\n", (unsigned long long)renderer_game_frame());
 }
 HLE_FUNC("_ZN2nn3hid17StopSixAxisSensorERKNS0_19SixAxisSensorHandleE", hid_six_axis_stop) {
     gyro_aiming = 0;

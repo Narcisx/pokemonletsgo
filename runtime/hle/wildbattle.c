@@ -1134,47 +1134,6 @@ static int msgload_hook(Cpu *c, uint64_t addr) {
         (unsigned long long)c->x[0]);
     return 0;
 }
-// Classic direct capture (g_settings.classic_catch when wild_battle is on):
-// In the capture scene's Action state (state 5), selecting "Get Ready" enters sub-state 1 (f_70007d86e0 hides the
-// capture menu cleanly and starts aiming). On the first tick of sub-state 1 update (CAPTURE_AIM_UPDATE, Pikachu 1.0.0
-// f_70007d87e0 / Eevee 1.0.0 f_70007d87b0), we stop the aiming controller (CAPTURE_AIM_STOP, Pikachu f_70007eab20 /
-// Eevee f_70007eaaf0), clear throw/ring bonuses, and transition the scene directly to state 6 (CAPTURE_JUDGE), matching
-// the exact ball-hit transition in f_70007dc340. CAPTURE_JUDGE then spawns the chosen Poké Ball, consumes 1 from the
-// bag, runs the classic HP/status catch formula, and plays the 3-shake + caught/breakout sequence with zero minigame.
-#define CAPTURE_AIM_UPDATE 0x70007d87b0ull
-#define CAPTURE_AIM_STOP   0x70007eaaf0ull
-bool wildbattle_classic_catch(void);
-static int aim_update_hook(Cpu *c, uint64_t addr) {
-    (void)addr;
-    if (!wildbattle_classic_catch()) return 0;
-    uint64_t action = c->x[0];
-    uint64_t scene = action ? R64(action, 0x8) : 0;
-    if (!scene) return 0;
-    if (R32(scene, 0x30) != 6 && R32(scene, 0x34) != 6) {
-        uint64_t aim_ctrl = R64(scene, 0x718);
-        if (aim_ctrl && rt_addr(CAPTURE_AIM_STOP)) {
-            uint64_t save[32], lr = c->x[30], sp = c->sp;
-            memcpy(save, c->x, sizeof save);
-            c->sp -= 0x20;
-            R64(c->sp, 0x10) = aim_ctrl;
-            c->x[0] = c->sp + 0x10;
-            rt_call_original(c, CAPTURE_AIM_STOP);
-            memcpy(c->x, save, sizeof save);
-            c->x[30] = lr;
-            c->sp = sp;
-        }
-        R32(scene, 0x748) = 0;           // no Nice/Great/Excellent throw bonus
-        R32(scene, 0x74c) = 0xffffffffu; // default
-        R32(scene, 0x734) = 0;           // 1.0x ring multiplier
-        R8(scene, 0x730) = 0;            // 1P throw
-        R32(scene, 0x34) = 6;            // next scene state = 6 (CAPTURE_JUDGE)
-        R8(scene, 0x3c) = 0;             // transition immediately
-        LOG("[wild] f%llu classic direct catch: skipping aim/throw minigame -> CAPTURE_JUDGE (scene %llx)\n",
-            (unsigned long long)renderer_game_frame(), (unsigned long long)scene);
-    }
-    return 1;
-}
-
 // The capture's judgement of a throw (f_70007dcb00, x0 = the judge): the four shake checks of the classic formula
 // (b = 65536 / (255 / a)^(3/16), the scene's xorshift at [[+8]+0x720]), the number that passed at +0x128: 4 holds.
 #define CAPTURE_JUDGE 0x70007dcb00ull
@@ -1364,12 +1323,6 @@ static bool g_enabled;
 // runtime/services/fs.c: whether the battle menu's files are made with the CATCH button (the mode is on), and whether
 // one of our battles runs now (its files are served then; the game's own otherwise)
 bool wildbattle_enabled(void) { return g_enabled; }
-bool wildbattle_classic_catch(void) {
-    if (!g_enabled) return false;
-    const char *e = getenv("LARECOMP_CLASSIC_CATCH");
-    if (e && *e) return atoi(e) != 0;
-    return g_settings.classic_catch;
-}
 // The battle again after a capture: runtime/services/fs.c serves the wild Pokémon's entrance (bin/battle/waza/sequence/
 // ee330.bseq, the camera on it) one frame long, and its "A wild X appeared!" isn't shown (msgwin_hook): the battle comes
 // back with the send-out alone, which runs hidden (hidden_begin). (The send-out itself, ee420.bseq, stays: cut or sped
@@ -1449,7 +1402,6 @@ void wildbattle_configure(void) {
     rt_register_fnhook(CMD_DECIDE, decide_hook);
     rt_register_fnhook(CMD_VIEWS, views_hook);
     rt_register_fnhook(BUTTON_INVOKE, invoke_hook);
-    rt_register_fnhook(CAPTURE_AIM_UPDATE, aim_update_hook);
     rt_register_fnhook(CAPTURE_JUDGE, judge_hook);
     rt_register_fnhook(NO_BALLS_LEFT, noballs_hook);
     g_msg_log = getenv("LARECOMP_WILDBATTLE_MSGLOG") != NULL;
