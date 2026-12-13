@@ -93,7 +93,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 KNOWN_MOD_DESCRIPTIONS: dict[str, str] = {
     "national_dex": "Pokédex Nacional completa (809 especies + 48 Megaevoluciones), rutas temáticas de Kanto + NatDex y Megapiedras en tienda tras conseguir la Piedra Activadora (7 medallas).",
     "all_moves_fx": "Animaciones de combate completas para los 629 movimientos (incluyendo todos los ataques de Gen 2-7 en modo normal y Randomizer).",
-    "pilot_lucario": "Mod de pruebas y expansión piloto (Lucario y recursos experimentales).",
+    "test_new_megas": "Mod de pruebas para nuevas Megaevoluciones y Pokémon de NatDex: todas las 47 Megapiedras gratis (0₽) en todas las tiendas desde el inicio y todos los Pokémon con nueva Mega + Pokémon nuevos (Gen 2-7) en las primeras rutas.",
 }
 
 CHANGELOG_ENTRIES = [
@@ -932,7 +932,13 @@ class KantoLinkAPI:
     def toggle_mod(self, mod_id: str, enabled: bool) -> dict[str, Any]:
         active = self._get_active_mod_list()
         if enabled:
-            if mod_id not in active:
+            if mod_id == "test_new_megas":
+                # Overlay mod: always place ahead of national_dex so its 0₽ Mega Stones & test spawns win
+                active = [m for m in active if m != mod_id]
+                active.insert(0, mod_id)
+                if "national_dex" not in active and (MODS_DIR / "national_dex").is_dir():
+                    active.append("national_dex")
+            elif mod_id not in active:
                 active.append(mod_id)
         else:
             active = [m for m in active if m != mod_id]
