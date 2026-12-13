@@ -18,6 +18,7 @@ Pokemon Lets Go Eevee/
 # Build outputs and compiled executables
 build/
 KantoLink.exe
+launcher_data/
 launcher/stub/*.res
 
 # Reference repositories, tools binaries, Python venv & caches
