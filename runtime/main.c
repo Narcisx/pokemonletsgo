@@ -231,15 +231,26 @@ int main(int argc, char **argv) {
     bool skip_launcher = getenv("LARECOMP_NO_LAUNCHER") || getenv("LARECOMP_INPUT");  // tests boot straight in
     bool build_only = false;
     bool pack_romfs_only = false;
-    static char arg_root[1024];
+    static char arg_root[1024], arg_game[1024];
+    const char *game = NULL;  // --game <folder>: the player's extracted game, given by a launcher (RecompLauncher)
+    bool prepare = false;     // --prepare: set the game up without a window, then exit, for a launcher
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--play")) skip_launcher = true;
         else if (!strcmp(argv[i], "--build-only")) build_only = true;
         else if (!strcmp(argv[i], "--pack-romfs-only")) pack_romfs_only = true;
-        else if (argv[i][0] != '-' && !realpath(argv[i], arg_root)) root = argv[i];  // (relative to where we started)
+        else if (!strcmp(argv[i], "--prepare")) prepare = true;
+        else if (!strncmp(argv[i], "--game=", 7) || (!strcmp(argv[i], "--game") && i + 1 < argc)) {
+            const char *v = argv[i][6] == '=' ? argv[i] + 7 : argv[++i];  // (the option's value, not the data folder)
+            game = realpath(v, arg_game) ? arg_game : v;
+        } else if (argv[i][0] != '-' && !realpath(argv[i], arg_root)) root = argv[i];  // (relative to where we started)
         else if (argv[i][0] != '-') root = arg_root;
     }
     rt_paths_init();  // the data root becomes the working directory (runtime/paths.h)
+    if (prepare) return setup_prepare(game);  // (without --game: only when the game files are set up already)
+    if (game && !setup_ready()) {  // not set up yet: the start screen shows the setup of that folder
+        skip_launcher = false;
+        if (!setup_needs_build()) setup_start(game);  // (only the game code is missing: the start screen rebuilds it)
+    }
     if (build_only || pack_romfs_only) {
         char why[256] = "";
         char romfs_bin[1100], romfs_dir[1100];

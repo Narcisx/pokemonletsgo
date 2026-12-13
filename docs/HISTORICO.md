@@ -977,3 +977,19 @@ Pedido: capturar a qualquer momento da batalha, mais fácil com o selvagem fraco
   sobreposto confirma com o botão de baixo, como no Xbox (`menu.mm`). Remapeamentos da página Controles continuam valendo.
 - **Teste.** O `ini` carrega o layout (log `[input] controller layout: Nintendo with A / B swapped`) e o launcher mostra a
   opção. Os botões de um controle físico não foram apertados no teste automático (o `LARECOMP_INPUT` não passa pelo mapa).
+
+## RecompLauncher: `--game` e `--prepare` (13/12/2026)
+- **Pedido.** O [RecompLauncher](https://recomplauncher.com) instala os recomps a partir das releases do GitHub e pode
+  preparar o jogo sozinho (Easy Setup): o jogador escolhe a pasta extraída, o launcher roda um passo de preparação sem
+  janela e depois o jogo. Para isso o runtime precisava receber a pasta do jogo e preparar sem a tela inicial.
+- **Mudança** (`runtime/main.c`, `runtime/gamesetup.c`/`.h`, `setup_prepare`): `--game=<pasta>` (ou `--game <pasta>`)
+  abre a tela inicial já preparando aquela pasta quando o jogo ainda não está pronto; `--prepare [--game=<pasta>]` faz a
+  mesma preparação da tela inicial sem janela, imprime linhas `progress <0 a 1> <passo>` e sai com 0 quando o jogo está
+  pronto, ou com o estado de falha (`SETUP_FAIL_*`) e o motivo na última linha (`wrong-input game <motivo>` quando a
+  pasta escolhida não é o jogo). Já pronto para esta versão, da mesma cópia: `progress 1 Already built` na hora; só o
+  código do jogo faltando (versão nova): recompila a partir de `extracted/`, sem a pasta. Sem esses argumentos nada muda.
+- **Teste.** Compilado no Windows 11 (MSYS2 UCRT64, `make build/lasrecomp.exe`) e rodado com pastas de teste, sem arquivos
+  do jogo (`main.npdm` e `main` com só o cabeçalho, 27 100 arquivos vazios no romfs): pasta vazia, `.nsp`, outro jogo e
+  romfs pequeno dão `wrong-input game` com o código 8, 9, 10 e 14; já pronto (com ou sem a pasta) dá
+  `progress 1 Already built` e 0; sem o código do jogo recompila a partir de `extracted/` sem a pasta; uma cópia
+  diferente, aninhada e com espaço no caminho, é preparada de novo. Sem os argumentos, a saída é a mesma de antes.

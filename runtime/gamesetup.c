@@ -267,3 +267,83 @@ void setup_start(const char *folder) {
     pthread_create(&t, NULL, setup_thread, NULL);
     pthread_detach(t);
 }
+
+static const char *step_text(int state) {
+    switch (state) {
+    case SETUP_LOOKING: return "Looking for the game files";
+    case SETUP_COPYING: return "Copying the game files";
+    case SETUP_IMAGE: return "Building the game data";
+    case SETUP_READING: return "Reading the game code";
+    case SETUP_COMPILING: return "Compiling the game code";
+    default: return "Finishing";
+    }
+}
+
+// A game in the picked folder that isn't the one set up (another game or version: its main's module id or program
+// id differ). No game found there: false (the files set up already are used).
+static bool copy_differs(const char *folder) {
+    Found f = {0};
+    find_game(folder, 0, &f);
+    if (!f.exefs[0]) return false;
+    uint8_t a[8] = {0}, b[8] = {0};
+    for (int i = 0; i < 2; i++) {
+        char p[1100];
+        snprintf(p, sizeof p, "%s/main", i ? ROOT "/exefs" : f.exefs);
+        FILE *fp = fopen(p, "rb");
+        if (!fp) return true;
+        fseek(fp, 0x40, SEEK_SET);  // (NSO header: the module id)
+        size_t n = fread(i ? b : a, 1, 8, fp);
+        fclose(fp);
+        if (n != 8) return true;
+    }
+    return memcmp(a, b, 8) || program_id(f.exefs) != program_id(ROOT "/exefs");
+}
+
+static const char *fail_text(int state) {  // (the start screen's, runtime/ui/launcher_lg.mm)
+    switch (state) {
+    case SETUP_FAIL_NOT_FOUND: return "No game files in that folder: choose the folder that holds exefs and romfs.";
+    case SETUP_FAIL_PACKAGE: return "Those are packed game files (.xci / .nsp): extract them first (exefs and romfs).";
+    case SETUP_FAIL_VERSION: return "That's not Pokémon: Let's Go, Pikachu! or Eevee!.";
+    case SETUP_FAIL_COPY: return "The files couldn't be copied: check there are about 6 GB free and try again.";
+    case SETUP_FAIL_BUILD: return "The game code didn't build: try again (it needs about 2 GB free).";
+    case SETUP_FAIL_TOOLS: return "The game code builder is missing from this copy: download the release again.";
+    case SETUP_FAIL_IMAGE: return "The game's data image (romfs.bin) can't be read: pick the folder with the romfs folder itself.";
+    default: return "The setup stopped.";
+    }
+}
+
+// The start screen's setup without its window, for a launcher (--prepare [--game=<folder>], runtime/main.c): it
+// reports "progress <0 to 1> <step>" lines on stdout. Set up already for this version (from the same game, when a
+// folder is given): nothing to do. The game code only: rebuilt from the files set up, without the folder. Returns 0
+// when the game is ready, else the SETUP_FAIL_* state. A folder that isn't the game: "wrong-input game <reason>" last.
+int setup_prepare(const char *folder) {
+    bool same = !folder || !copy_differs(folder);
+    if (setup_ready() && same) {
+        printf("progress 1 Already built\n");
+        fflush(stdout);
+        return 0;
+    }
+    bool rebuild = setup_needs_build() && same;
+    if (!rebuild && !folder) {
+        printf("%s\n", fail_text(SETUP_FAIL_NOT_FOUND));
+        return SETUP_FAIL_NOT_FOUND;
+    }
+    setup_start(rebuild ? NULL : folder);
+    int shown_pct = -1, shown_state = -1;
+    while (setup_running()) {
+        int state = g_state, pct = (int)(g_progress * 100);
+        if (pct != shown_pct || state != shown_state) {
+            printf("progress %.2f %s\n", pct / 100.0, step_text(state));
+            fflush(stdout);
+            shown_pct = pct, shown_state = state;
+        }
+        SDL_Delay(500);
+    }
+    int state = setup_state();
+    if (state == SETUP_DONE) return 0;
+    bool wrong = folder && (state == SETUP_FAIL_NOT_FOUND || state == SETUP_FAIL_PACKAGE || state == SETUP_FAIL_VERSION ||
+                            state == SETUP_FAIL_IMAGE);  // (the picked folder: the launcher asks for it again)
+    printf("%s%s\n", wrong ? "wrong-input game " : "", fail_text(state));  // (last: what the launcher shows the player)
+    fflush(stdout);
+    return state;
+}
