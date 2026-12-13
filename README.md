@@ -2,6 +2,8 @@
 
 A feature-expanded fork of **[Let's Go Recomp](https://github.com/raulzrrs/letsgo-recomp)** (native Windows static recompilation of *Pokémon: Let's Go, Pikachu!* and *Let's Go, Eevee!*, built on **[LAS Recomp](https://github.com/peiikai/LASRecomp)** by **Peiikai**).
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 **KantoLink** adds **2-player Online Co-op** (shared overworld, synchronized Double Battles against trainers, and online trading), a full **Gen 1–7 National Dex (809 Pokémon + 48 Mega Evolutions)** with all **629 moves animated**, an overhauled **Kanto + National Dex wild encounter distribution**, a **Post-Elite Four Static Legendary / Mythical / Ultra Beast rotation**, a built-in **Randomizer / Randomlocke generator**, and a modern **multi-language desktop launcher (KantoLink)**.
 
 > [!IMPORTANT]
