@@ -15,14 +15,14 @@
   "start": {
     "program": ["build/lasrecomp.exe"],
     "args": ["--play"],
-    "env": { "LARECOMP_DATA_ROOT": "{data}" }
+    "env": { "LARECOMP_DATA_ROOT": "{install}" }
   },
   "prepare": {
     "program": ["build/lasrecomp.exe"],
     "args": ["--prepare", "--game={input:game}"],
-    "env": { "LARECOMP_DATA_ROOT": "{data}" },
+    "env": { "LARECOMP_DATA_ROOT": "{install}" },
     "label": "Game files and game code for your PC",
-    "done": ["{data}/extracted/romfs.bin", "{data}/extracted/lasgame.dll"],
+    "done": ["{install}/extracted/romfs.bin", "{install}/extracted/lasgame.dll.id"],
     "keeps_copy": true
   },
   "system": {
@@ -32,20 +32,20 @@
     {
       "id": "main",
       "format": "ini",
-      "file": [{ "path": "{data}/larecomp.ini" }]
+      "file": [{ "path": "{install}/larecomp.ini" }]
     }
   ],
-  "saves": ["{data}/save-pikachu", "{data}/save"],
+  "saves": ["{install}/save-pikachu", "{install}/save"],
   "folders": {
-    "game": [{ "path": "{data}/extracted" }],
+    "game": [{ "path": "{install}/extracted" }],
     "saves": [
-      { "path": "{data}/save-pikachu", "if": "{data}/save-pikachu" },
-      { "path": "{data}/save" }
+      { "path": "{install}/save-pikachu", "if": "{install}/save-pikachu" },
+      { "path": "{install}/save" }
     ],
-    "mods": [{ "path": "{data}/mods" }],
+    "mods": [{ "path": "{install}/mods" }],
     "logs": [
       { "path": "{install}/build", "if": "{install}/build/lasrecomp.log" },
-      { "path": "{data}" }
+      { "path": "{install}" }
     ]
   },
   "settings": [

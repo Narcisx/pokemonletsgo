@@ -993,3 +993,8 @@ Pedido: capturar a qualquer momento da batalha, mais fácil com o selvagem fraco
   romfs pequeno dão `wrong-input game` com o código 8, 9, 10 e 14; já pronto (com ou sem a pasta) dá
   `progress 1 Already built` e 0; sem o código do jogo recompila a partir de `extracted/` sem a pasta; uma cópia
   diferente, aninhada e com espaço no caminho, é preparada de novo. Sem os argumentos, a saída é a mesma de antes.
+- **Pasta dos dados no RecompLauncher.** O `recomplauncher.json` usava a pasta de dados do launcher (`{data}`), separada
+  da pasta da release que o `KantoLink.exe` usa: quem usasse os dois prepararia o jogo duas vezes e teria saves em dois
+  lugares. Agora passa `LARECOMP_DATA_ROOT={install}` na preparação e no jogo, e `extracted/`, saves, mods,
+  `larecomp.ini` e logs ficam na pasta da release, como no `KantoLink.exe` (o zip da release não traz nenhum deles, então
+  uma atualização não os apaga). O `prepare.done` pede o `extracted/lasgame.dll.id`, o último arquivo que a preparação grava.
